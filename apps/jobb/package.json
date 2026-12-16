@@ -17,21 +17,21 @@
     "skills:check": "designsystem-skills --check"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.8",
+    "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/react": "^7.1.2",
     "@lmfaole/designsystem": "*",
     "@lmfaole/web": "*",
     "@lmfaole/worker": "*",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.5",
+    "astro": "^7.4.14",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "tailwindcss": "^4.3.5",
     "wrangler": "^4.164.0"
   },
   "devDependencies": {
-    "@types/node": "^24.13.3",
-    "@types/react": "^19.2.18",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.7",
     "typescript": "~7.0.2"
   }
