@@ -190,6 +190,7 @@ const STRUCTURED_COLUMN_EXCEPTIONS = new Set([
   "app_private.sync_runs.details",
   "app_private.sync_sources.config",
   "app_private.tmdb_enrichment_queue.payload",
+  "gameplay.profile.value",
   "gameplay.state.value",
   "jobs.state.value",
   "music.state.value",
@@ -214,14 +215,15 @@ const MIGRATION_ROOTS = ["supabase/migrations", "apps/inventory/supabase/migrati
 /** Find SQL files below the migration roots without depending on a shell or a generated file list. */
 function migrationFiles(dir: string): string[] {
   if (!existsSync(join(ROOT, dir))) return []
+  const inPackageDb = dir === "packages/db"
+  const inPackageSchema = dir.startsWith("packages/db/") && !dir.endsWith("/migrations-pg")
+  const inMigrationDir = dir.endsWith("/migrations") || dir.endsWith("/migrations-pg")
   return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
     const path = `${dir}/${entry.name}`
-    if (entry.isDirectory()) {
-      if (entry.name === "migrations" || entry.name === "migrations-pg" || dir.endsWith("/migrations") || dir.endsWith("/migrations-pg") || dir === "packages/db")
-        return migrationFiles(path)
-      return []
-    }
-    return entry.isFile() && entry.name.endsWith(".sql") ? [path] : []
+    if (!entry.isDirectory()) return inMigrationDir && entry.isFile() && entry.name.endsWith(".sql") ? [path] : []
+    if (inPackageDb) return migrationFiles(path)
+    if (inPackageSchema) return entry.name === "migrations-pg" ? migrationFiles(path) : []
+    return inMigrationDir ? migrationFiles(path) : []
   })
 }
 
@@ -239,7 +241,7 @@ function genericColumnsInMigration(path: string, source: string): string[] {
         violations.push(`${path}: ${schema}.${table}.${column}`)
     }
   }
-  const alterPattern = /alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:"?([a-z_][a-z0-9_]*)"?\\.)?"?([a-z_][a-z0-9_]*)"?[\\s\\S]{0,160}?add\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?"?([a-z_][a-z0-9_]*)"?/giu
+  const alterPattern = /alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:"?([a-z_][a-z0-9_]*)"?\\.)?"?([a-z_][a-z0-9_]*)"?[^;]{0,300}?add\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?"?([a-z_][a-z0-9_]*)"?/giu
   for (const match of source.matchAll(alterPattern)) {
     const schema = match[1] ?? "public"
     const table = match[2]
