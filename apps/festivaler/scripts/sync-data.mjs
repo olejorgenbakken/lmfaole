@@ -46,10 +46,7 @@ if (!response.ok) {
 }
 
 const rows = await response.json()
-const isRecord = (value) =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value)
+const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const valid =
   Array.isArray(rows) &&
@@ -68,10 +65,6 @@ if (!valid) {
   throw new Error('Supabase returned an empty or invalid festival catalogue')
 }
 
-await writeFile(
-  new URL('../src/data/festivals.json', import.meta.url),
-  `${JSON.stringify(rows, null, 2)}\n`,
-  'utf8',
-)
+await writeFile(new URL('../src/data/festivals.json', import.meta.url), `${JSON.stringify(rows, null, 2)}\n`, 'utf8')
 
 process.stdout.write(`Synkroniserte ${rows.length} festivaler fra Supabase.\n`)

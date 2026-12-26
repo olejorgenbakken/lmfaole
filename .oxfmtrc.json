@@ -20,7 +20,7 @@
         "apps/forside/**",
         "apps/jobb/**",
         "apps/medier/**",
-        "apps/presentasjoner/**",
+        "apps/presentasjoner/**"
       ],
       "options": { "singleQuote": true }
     }

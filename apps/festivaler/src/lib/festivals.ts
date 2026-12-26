@@ -49,14 +49,9 @@ export function isFestival(value: unknown): value is Festival {
     value.year === 2027 &&
     isNullableString(value.start_date) &&
     isNullableString(value.end_date) &&
-    (value.date_status === 'confirmed' ||
-      value.date_status === 'reported' ||
-      value.date_status === 'not_announced') &&
+    (value.date_status === 'confirmed' || value.date_status === 'reported' || value.date_status === 'not_announced') &&
     isNullableString(value.ticket_url) &&
-    (value.ticket_status === 'on_sale' ||
-      value.ticket_status === 'sold_out' ||
-      value.ticket_status === 'coming_soon' ||
-      value.ticket_status === 'unknown') &&
+    (value.ticket_status === 'on_sale' || value.ticket_status === 'sold_out' || value.ticket_status === 'coming_soon' || value.ticket_status === 'unknown') &&
     isNullableNumber(value.price_min_nok) &&
     isNullableNumber(value.price_max_nok) &&
     (value.price_status === 'verified' ||
@@ -105,10 +100,7 @@ export function festivalPriceLabel(festival: Festival): string {
 
   let label = ''
   if (min !== null && max !== null) {
-    label =
-      min === max
-        ? `${priceFormatter.format(min)} kr`
-        : `${priceFormatter.format(min)}–${priceFormatter.format(max)} kr`
+    label = min === max ? `${priceFormatter.format(min)} kr` : `${priceFormatter.format(min)}–${priceFormatter.format(max)} kr`
   } else if (min !== null) {
     label = `Fra ${priceFormatter.format(min)} kr`
   } else if (max !== null) {
@@ -122,14 +114,7 @@ export function matchesFestival(festival: Festival, query: string): boolean {
   const needle = query.trim().toLocaleLowerCase('nb-NO')
   if (needle === '') return true
 
-  const values = [
-    festival.name,
-    festival.description,
-    festival.location,
-    festival.region,
-    festival.setting,
-    festival.price_note ?? '',
-  ]
+  const values = [festival.name, festival.description, festival.location, festival.region, festival.setting, festival.price_note ?? '']
 
   return values.some((value) => value.toLocaleLowerCase('nb-NO').includes(needle))
 }
