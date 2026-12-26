@@ -47,9 +47,8 @@ Musikk, film, TV og spill i én strøm: en side på Vercel, <https://lmfaole.par
 ## Vercel and Supabase
 
 - **Supabase Postgres**, read only: the schemas `music`, `watching` and `gameplay` in the owner's Supabase project (migrations in
-  `packages/db/{music,watching,gameplay}/migrations-pg`, row-level security deny-all; the server reads with the service-role key, which never
-  reaches a browser). The site never migrates or writes them.
-- **Settings** (`src/lib/settings.ts`, the one list): `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server-side only) and the public
+  `packages/db/{music,watching,gameplay}/migrations-pg`, row-level security deny-all; the server reads through `SUPABASE_DB_URL`, which never reaches a browser). The site never migrates or writes them.
+- **Settings** (`src/lib/settings.ts`, the one list): `SUPABASE_DB_URL` (server-side only) and the public
   `CF_BEACON_TOKEN`, as environment variables of the Vercel project. Unset, the stream is empty and there is no beacon — never an error page.
 - **Headers:** the server's answers carry the security headers from the middleware (`src/lib/guard.ts`); the built files carry the same from
   `vercel.json` (`/medier` and `/medier/(.*)`, plus the service worker's, manifest's and icons' cache rules). A test holds the two to each other.
@@ -100,10 +99,13 @@ Production still answers from Cloudflare until each step here is verified; the r
 1. **Supabase.** Apply `packages/db/{music,watching,gameplay}/migrations-pg/*.sql` to the project (SQL editor, in filename order per schema),
    then import the D1 dumps with `scripts/import-d1-postgres.ts` (its header says how; `packages/db/README.md` has the whole sequence) and check
    the row counts against D1.
-2. **Vercel.** A project for this app (root directory `apps/medier`), with `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `CF_BEACON_TOKEN` as
+2. **Vercel.** A project for this app (root directory `apps/medier`), with `SUPABASE_DB_URL` and `CF_BEACON_TOKEN` as
    environment variables (Production; Preview too where a preview should show data). Deploy a preview and check the stream shows the same month
    as production, the old addresses still 301, and `/medier/sw.js`, the manifest and the icons carry their headers.
-3. **The Firewall rule:** path starts with `/medier`, 60 requests per minute per IP, action deny (the global half of the rate limit, above).
+3. **The Firewall rule** (dashboard only, no code configuration; Hobby includes custom rules): Vercel project `lmfaole-medier` →
+   Firewall → Custom Rules → Add Rule: If Request Path starts with `/medier`, then Rate Limit 60 requests per 60 seconds per IP,
+   action Deny (429) when exceeded; name it `medier rate limit`, publish. Verify Deployment Protection stays Standard
+   (Settings → Deployment Protection) so previews require Vercel Authentication. The global half of the rate limit, above.
 4. **The address.** Astro's `base` is `/medier` (`astro.config.ts`); everything of the site is under `/medier/` (its pages, the built files, the
    one cookie `seen`, the service worker and the manifest) on the origin it shares with the other apps. Point `lmfaole.party/medier*` at the
    Vercel project only when 1–3 check out, and keep the Cloudflare Worker until the new route has served a few days.
@@ -118,5 +120,5 @@ npm run build && npm run preview # the built site as Vercel serves it, as far as
 npm run skills                   # the design system's skills, after a change to them
 ```
 
-With `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the environment (`.env.local`, gitignored), `dev` and `preview` read the real schemas;
+With `SUPABASE_DB_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the environment (`.env.local`, gitignored), `dev` and `preview` read the real schemas;
 without them every month is empty, which is also what a visitor sees if the database cannot answer.

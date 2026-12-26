@@ -117,8 +117,10 @@ The free tier's limits are the ones to watch:
   every few hours, so as long as they run the project stays awake; if the jobs stop, that clock starts.
 - **No automatic backups** on the free tier: `supabase-backup.yml` (manual, above) is the copy outside Supabase. Wanting daily backups
   or point-in-time recovery is a Pro reason on its own.
-- **Cron:** the jobs' schedules are in `apps/jobs/vercel.json`. Sub-daily Vercel Cron needs Pro; on Hobby the same functions are called
-  from GitHub Actions instead (the jobs' README). Either way the schedules, not the plan, are the convention.
+- **Cron:** sub-daily Vercel Cron needs Pro and the account is Hobby, so the jobs are called from GitHub Actions
+  (`.github/workflows/jobs-cron.yml`, same schedules, repository secret `CRON_SECRET`); `apps/jobs/vercel.json` carries no `crons`,
+  because a deployment asking for sub-daily crons is refused on Hobby. Moving to Pro later is putting the `crons` block back and
+  deleting the workflow.
 
 ### Cutover checklist
 
@@ -130,10 +132,14 @@ In order; each app's own README has its details, and an address moves only after
       routes move, with the old writers frozen.
 - [ ] Supabase Storage: the presentasjoner PDFs uploaded (`apps/presentasjoner/README.md`), and the medier Firewall rate-limit rule set on
       its Vercel project (its README).
-- [ ] Vercel: a project per app (root directory `apps/<name>`; inventory's is the repository root), Git integration on, environment set
-      (`SUPABASE_DB_URL` where the app reads data, the jobs' secrets from `apps/jobs/.env.example`, inventory's `VITE_SUPABASE_*`).
-- [ ] Vercel plan for the jobs decided: Pro for the sub-daily crons as written, or Hobby with the GitHub Actions caller (jobs' README).
-- [ ] `apps/forside/vercel.json`: every `PLACEHOLDER-<app>.vercel.app` destination replaced with the real project address, and forside's
+- [x] Vercel: a project per app created 2026-12-26 (`lmfaole-<app>`, root directory `apps/<name>`; inventory's is the repository root),
+      Git integration on, region Stockholm, Ignored Build Step Automatic. Environment still to set, per project (names in each app's
+      `.env.example`): `SUPABASE_DB_URL` on cv, forside, jobb, medier and jobs; `CF_BEACON_TOKEN` on medier; `SUPABASE_URL` +
+      `SUPABASE_SERVICE_ROLE_KEY` on presentasjoner; `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` on inventory; the jobs'
+      secrets from `apps/jobs/.env.example`. design and festivaler need none.
+- [x] Jobs' schedules on Hobby: `.github/workflows/jobs-cron.yml` calls activity (3h), catalog (6h) and likes-sync (Mon) — needs the
+      repository secret `CRON_SECRET`, the same value as the lmfaole-jobs project's `CRON_SECRET` env var.
+- [x] `apps/forside/vercel.json`: destinations are the real `lmfaole-<app>.vercel.app` addresses. Still to check at cutover: forside's
       `/(.*)` headers scoped so they do not land on proxied answers (its README).
 - [ ] Inventory: Supabase Auth redirect URLs for `lmfaole.party/inventory/` added, login verified at the new address (its README).
 - [ ] DNS: `lmfaole.party` pointed at the forside project; every path (`/`, `/cv`, `/jobb`, `/design`, `/festivaler`, `/medier`,

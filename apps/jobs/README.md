@@ -1,6 +1,6 @@
 # jobs
 
-The scheduled jobs, as Vercel Cron functions writing Supabase Postgres. They were four Cloudflare Workers (`workers/activity`,
+The scheduled jobs, as Vercel functions writing Supabase Postgres, called on schedule from GitHub Actions. They were four Cloudflare Workers (`workers/activity`,
 `workers/catalog`, `workers/likes-sync` and the `workers/scheduler` that called them); the schedules are unchanged, so a cutover
 changes where a job runs, not when. Plain functions, no Astro: Vercel's entry points are `api/<job>.ts` (one line each), the work is
 `src/<job>/`, and what they share (the database, state, fetch, `settle`) is `@lmfaole/worker`.
@@ -21,13 +21,13 @@ Vercel's cron log shows as a failure. A run's parts all run to the end even wher
 (every 3 and 6 hours) therefore need **Vercel Pro**, or a different caller:
 
 - **Pro:** deploy as is. `maxDuration` in `vercel.json` is 60 (Hobby's ceiling); raise it (300 is plenty) if a run ever times out.
-- **Hobby:** keep the functions and call them from GitHub Actions on the same schedules instead — a scheduled workflow that
-  `curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<jobs project>/api/activity` (and likewise for the others), with
-  `CRON_SECRET` as a repository secret, and the `crons` block taken out of `vercel.json` so the deployment is accepted. GitHub's
-  schedules can start minutes late and are paused in a fork; the jobs are idempotent and cursor-based, so a late or skipped run
-  only delays the next one. likes-sync alone (weekly) fits Hobby's own cron as it stands.
+- **Hobby (the account's plan, decided 2026-12-26):** `.github/workflows/jobs-cron.yml` calls the functions on the same schedules
+  (`curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://lmfaole-jobs.vercel.app/api/activity` and likewise), with `CRON_SECRET`
+  as a repository secret holding the same value as this project's `CRON_SECRET` env var, and no `crons` block in `vercel.json`, so
+  the deployment is accepted. GitHub's schedules can start minutes late and are paused in a fork; the jobs are idempotent and
+  cursor-based, so a late or skipped run only delays the next one.
 
-Nothing here assumes a paid plan: the choice is made at cutover, and only `vercel.json` (and possibly a workflow) changes with it.
+Moving to Pro later is putting the `crons` block back in `vercel.json` and deleting the workflow; the handlers do not change.
 
 ## Environment
 

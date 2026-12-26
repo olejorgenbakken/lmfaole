@@ -7,8 +7,7 @@ test('every setting is a Vercel env var, and only the beacon token may reach a v
   assert.deepEqual(
     SETTINGS.map((setting) => [setting.name, setting.where, setting.public]),
     [
-      ['SUPABASE_URL', 'vercel', false],
-      ['SUPABASE_SERVICE_ROLE_KEY', 'vercel', false],
+      ['SUPABASE_DB_URL', 'vercel', false],
       ['CF_BEACON_TOKEN', 'vercel', true],
     ],
   )

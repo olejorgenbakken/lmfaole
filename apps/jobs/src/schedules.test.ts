@@ -1,17 +1,20 @@
-/** The schedules in vercel.json are the ones the scheduler Worker ran (`workers/scheduler/src/jobs.ts`, deleted in the move): each job
- *  at the same UTC times, so a cutover changes where a job runs, not when. Vercel reads the expressions itself; this holds them to
- *  the times the README promises. */
+/** The schedules in `.github/workflows/jobs-cron.yml` are the ones the scheduler Worker ran (`workers/scheduler/src/jobs.ts`, deleted in
+ *  the move): each job at the same UTC times, so a cutover changes where a job runs, not when. GitHub Actions calls the functions
+ *  because Vercel Hobby cron is at most daily and refuses a deployment asking for more (README.md); this holds the workflow to the
+ *  times the README promises, and `vercel.json` to carrying no `crons` of its own. */
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
 import { matches } from "@lmfaole/worker/cron"
-import { field, isFields, list, text } from "@lmfaole/worker/json"
+import { field } from "@lmfaole/worker/json"
 
+const workflow = readFileSync(new URL("../../../.github/workflows/jobs-cron.yml", import.meta.url), "utf8")
+const crons = new Map([...workflow.matchAll(/- cron: "([^"]+)" # (\S+)/g)].map((match) => [`/api/${match[2]}`, match[1] ?? ""]))
 const vercel: unknown = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"))
-const crons = new Map(list(field(vercel, "crons")).flatMap((cron) => (isFields(cron) ? [[text(cron.path) ?? "", text(cron.schedule) ?? ""]] : [])))
 
 test("every job has its cron, at the times the scheduler ran it", () => {
+  assert.equal(field(vercel, "crons"), undefined, "vercel.json carries no crons: Hobby refuses sub-daily ones")
   assert.deepEqual(
     [...crons].toSorted(([a], [b]) => a.localeCompare(b)),
     [

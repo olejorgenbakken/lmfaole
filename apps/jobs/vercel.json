@@ -1,11 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    { "path": "/api/activity", "schedule": "0 */3 * * *" },
-    { "path": "/api/catalog", "schedule": "15 */6 * * *" },
-    { "path": "/api/likes-sync", "schedule": "0 5 * * 1" }
-  ],
   "functions": {
-    "api/*.ts": { "maxDuration": 60 }
+    "api/*.ts": {
+      "maxDuration": 60
+    }
   }
 }

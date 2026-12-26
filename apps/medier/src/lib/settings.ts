@@ -3,7 +3,7 @@
  * data), read from `process.env` on the server. Nothing of it is ever in a file here, and nothing but the beacon's token reaches a page: the
  * Supabase keys are server-side only, never `PUBLIC_`-prefixed, so Astro cannot inline them into a built file.
  *
- * The database connection itself is `@lmfaole/web/db`'s (`readOr` by schema); the two Supabase settings below are the ones that package reads,
+ * The database connection itself is `@lmfaole/web/db`'s (`readOr` by schema); the Supabase setting below is the one that package reads,
  * listed here so this app's whole surface is in one place. If the shared package renames them, this list changes with it.
  */
 
@@ -19,16 +19,11 @@ export interface Setting {
 
 export const SETTINGS: readonly Setting[] = [
   {
-    name: 'SUPABASE_URL',
+    name: 'SUPABASE_DB_URL',
     where: 'vercel',
     public: false,
-    about: 'the Supabase project’s URL (Project Settings → API); the schemas music, watching and gameplay live there',
-  },
-  {
-    name: 'SUPABASE_SERVICE_ROLE_KEY',
-    where: 'vercel',
-    public: false,
-    about: 'the Supabase service-role key (Project Settings → API): server-side only, it bypasses row-level security, so it is never sent to a browser',
+    about:
+      'Supabase Postgres through the transaction pooler (port 6543), read by `@lmfaole/web/db`; the schemas music, watching and gameplay live there. Server-side only: the password is in the address',
   },
   {
     name: 'CF_BEACON_TOKEN',

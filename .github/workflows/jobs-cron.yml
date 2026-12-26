@@ -1,0 +1,43 @@
+name: jobs-cron
+
+# The jobs' schedules, called from GitHub Actions because Vercel Hobby cron runs at most once a day and a deployment asking for more
+# is refused (apps/jobs/README.md). Each schedule calls one function on the lmfaole-jobs Vercel project with the bearer token the
+# handlers require. The repository secret CRON_SECRET must hold the same value as the lmfaole-jobs project's CRON_SECRET env var.
+# Schedules are UTC, as the jobs' table says. GitHub may start a run minutes late; the jobs are idempotent and cursor-based.
+on:
+  schedule:
+    - cron: "0 */3 * * *" # activity
+    - cron: "15 */6 * * *" # catalog
+    - cron: "0 5 * * 1" # likes-sync
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run now
+        type: choice
+        options: [activity, catalog, likes-sync]
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: jobs-cron-${{ github.event.schedule || inputs.job }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the job
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_JOB: ${{ inputs.job }}
+        run: |
+          case "$SCHEDULE" in
+            '0 */3 * * *') job=activity ;;
+            '15 */6 * * *') job=catalog ;;
+            '0 5 * * 1') job=likes-sync ;;
+            *) job="$INPUT_JOB" ;;
+          esac
+          curl -fsS --max-time 300 -H "Authorization: Bearer $CRON_SECRET" "https://lmfaole-jobs.vercel.app/api/$job"

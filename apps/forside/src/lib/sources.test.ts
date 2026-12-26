@@ -6,8 +6,10 @@ import { test } from 'node:test'
 import type { Schedule } from './next-sync.ts'
 import { ACCOUNTS, APP_LABELS, KIND_LABELS, SOURCES } from './sources.ts'
 
-/** The crons of `apps/jobs/vercel.json`, read as text: the app does not import a job's source. */
-const CRONS = [...readFileSync(new URL('../../../jobs/vercel.json', import.meta.url), 'utf8').matchAll(/"schedule": "([^"]+)"/g)].map((match) => match[1])
+/** The crons of `.github/workflows/jobs-cron.yml`, read as text: the app does not import a job's source. */
+const CRONS = [...readFileSync(new URL('../../../../.github/workflows/jobs-cron.yml', import.meta.url), 'utf8').matchAll(/- cron: "([^"]+)"/g)].map(
+  (match) => match[1],
+)
 
 /** A schedule as the cron that would run it, in the jobs’ own notation. */
 function cronOf(schedule: Schedule): string {
