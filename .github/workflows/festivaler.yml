@@ -1,0 +1,41 @@
+name: festivaler
+
+# Build and deploy the Astro app at lmfaole.party/festivaler/.
+on:
+  push:
+    paths:
+      [
+        apps/festivaler/**,
+        packages/designsystem/**,
+        packages/web/**,
+        packages/worker/**,
+        package-lock.json,
+        .github/workflows/festivaler.yml,
+        .github/workflows/astro-app.yml,
+      ]
+  pull_request:
+    paths:
+      [
+        apps/festivaler/**,
+        packages/designsystem/**,
+        packages/web/**,
+        packages/worker/**,
+        package-lock.json,
+        .github/workflows/festivaler.yml,
+        .github/workflows/astro-app.yml,
+      ]
+  workflow_dispatch:
+
+concurrency:
+  group: festivaler-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/astro-app.yml
+    with:
+      app: apps/festivaler
+    secrets: inherit

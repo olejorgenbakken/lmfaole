@@ -1,7 +1,6 @@
 # lmfaole
 
-lmfaole's apps, workers and design system in one repository. Everything runs on Cloudflare: the data lives in D1 (records), R2 (raw
-originals, backups) and KV (small state), never on a machine at home.
+lmfaole's apps, workers and design system in one repository. Apps run on Cloudflare. Records usually live in D1, raw originals and backups in R2, and small state in KV. The festival catalogue is maintained in a separate Supabase project and copied into the static build.
 
 | Path | What | Address |
 | --- | --- | --- |
@@ -10,6 +9,7 @@ originals, backups) and KV (small state), never on a machine at home.
 | `packages/worker` | What every Worker shares (`@lmfaole/worker`): the conventions of a `wrangler.jsonc`, the D1 types, fetch, the cron's helpers, the strict tsconfig, the D1 stand-in for tests | – |
 | `apps/cv` | The CV, from a checked-in snapshot (Astro on Workers, the Worker `work`) | lmfaole.party/cv |
 | `apps/design` | The design system's documentation: its guides, its tokens and a page for every component, built from the design system itself (Astro on Workers) | lmfaole.party/design |
+| `apps/festivaler` | Natur- og utendørsfestivaler i Norge i 2027, med datoer og priser fra Supabase (Astro on Workers) | lmfaole.party/festivaler |
 | `apps/forside` | The front page and `/kilder` (Astro on Workers) | lmfaole.party |
 | `apps/jobb` | What I did on GitHub: the pull requests and issues I opened, a year at a time, each linking out to GitHub (Astro on Workers, D1 `site`) | lmfaole.party/jobb |
 | `apps/medier` | What I listen to, watch and play, in one stream that links out to each service (Astro on Workers, reads D1 only) | lmfaole.party/medier |
