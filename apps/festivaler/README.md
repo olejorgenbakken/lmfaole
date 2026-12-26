@@ -7,6 +7,7 @@ En oversikt over natur- og utendørsfestivaler i Norge i 2027, med datoer, bille
 - `festivals` beskriver festivalen. `festival_editions` beskriver året, datoene, billettstatusen, prisene og kildene. `festival_catalogue` er den offentlige, skrivebeskyttede join-visningen.
 - RLS er aktivert. `anon` og `authenticated` kan bare lese; ingen offentlig rolle kan skrive.
 - `scripts/sync-data.mjs` henter katalogvisningen med Supabase publishable key og skriver `src/data/festivals.json`. Astro server-renderer siden fra dette øyeblikksbildet. Workeren gjør ingen kall til Supabase når en besøkende åpner siden.
+- Endringer i Supabase vises etter neste bygg. Kjør workflowen `festivaler` manuelt med `workflow_dispatch` for å synkronisere og publisere oppdatert katalog uten å endre kode.
 - Nøkkelen i synkroniseringsskriptet er en publishable key, laget for offentlig bruk. Ikke legg til service-role key eller databasepassord.
 
 Prisstatus:
