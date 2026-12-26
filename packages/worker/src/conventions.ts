@@ -1,4 +1,7 @@
 /**
+ * Deprecated: the cron Workers are gone (`apps/jobs` on Vercel); what is left here is the apps' `wrangler.jsonc` rules, kept while the
+ * Astro apps still run on Cloudflare and `packages/web` hands them on. The whole file goes with the last app's Worker.
+ *
  * What every Worker on lmfaole.party is, an app's or a cron Worker's, and what `npm run new-app` writes: an app is a path of lmfaole.party and nothing
  * else, so the site has one address per page and the apps cannot drift apart; a cron Worker has no address of its own and is called by the one Worker
  * with a cron. The tests hold them to it (`packages/web/src/apps.test.ts` the apps, `scripts/conventions.test.ts` everything). A newer compatibility
@@ -9,7 +12,8 @@ import { field, isFields, list } from "./json.ts"
 
 export const ZONE = "lmfaole.party"
 export const COMPATIBILITY_DATE = "2026-11-01"
-/** The only Worker that may have Cron Triggers (the free plan has five for the account): it calls the others' `scheduled` (workers/scheduler). */
+/** The only Worker that may have Cron Triggers. It was `workers/scheduler`, deleted with the move to Vercel Cron; the name stays so
+ *  `scripts/cf-audit.ts` still recognises (and reports) a cron trigger left on the account, and no Worker here may have one. */
 export const CRON_WORKER = "scheduler"
 
 /** JSON with comments (`wrangler.jsonc`): the comments and trailing commas are taken out, the strings (`"…/*"` in a route) are left as they are. */

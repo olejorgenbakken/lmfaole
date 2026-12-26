@@ -1,6 +1,6 @@
 ---
 name: lmfaole-design
-description: Use when a change to this repository is asked for and before any of it is written - to research what is already there, ask the questions that make the goal unambiguous, and write the spec the work is then done against. Covers which workspace a change belongs in, what is shared, where data lives (D1, R2, KV, or nowhere), addresses and routes, sources outside Cloudflare, schedules, the free plan's limits, and what is deliberately not built.
+description: Use when a change to this repository is asked for and before any of it is written - to research what is already there, ask the questions that make the goal unambiguous, and write the spec the work is then done against. Covers which workspace a change belongs in, what is shared, where data lives (Supabase, R2, or nowhere), addresses and routes, sources, schedules, the plans' limits, and what is deliberately not built.
 ---
 
 # Design a change to this repository
@@ -10,7 +10,7 @@ into the other: read what is already there, ask what the repository cannot answe
 (**lmfaole-implement**).
 
 This is not ceremony. Every rule below was once a decision, and a change made without knowing which decision it touches is the
-expensive kind: a copy of shared setup, a column no one reads, a second address for the same page, a cron on the wrong Worker.
+expensive kind: a copy of shared setup, a column no one reads, a second address for the same page, a cron on the wrong job.
 
 ## 1. Research first; never ask what the repository answers
 
@@ -20,9 +20,9 @@ read, in this order:
 | Read | For |
 | --- | --- |
 | `AGENTS.md` at the root | The five rules the whole repository keeps to |
-| `README.md` at the root | Every app, Worker and package, its address, and how work is run |
+| `README.md` at the root | Every app, job and package, its address, and how work is run |
 | The workspace's own `AGENTS.md` and `README.md` | Its rules; they beat the general ones |
-| `packages/worker/src/conventions.ts` | What every `wrangler.jsonc` must say, the zone, the compatibility date, the one cron Worker |
+| `packages/worker/src/conventions.ts` | What an app's `wrangler.jsonc` must say while the apps are on Cloudflare (deprecated with the Workers) |
 | `scripts/conventions.test.ts` | What is machine-enforced across workspaces, and `KNOWN`: what does not keep to it yet, and why |
 | `packages/web/src/*.ts`, `packages/worker/src/*.ts` | What is already shared, so it is not written twice |
 | `git log -- <path>` | Why the code is as it is; the commit messages are this repository's record of its decisions |
@@ -44,18 +44,18 @@ The questions worth asking here, by what they settle:
 - Is this one change or several commits on `main`? A change too big for one commit is several, each of which builds and passes.
 
 **Where it belongs**
-- Which workspace? A page of an app, a new app (`npm run new-app`), a Worker, or something two of them share?
+- Which workspace? A page of an app, a new app (`npm run new-app`), a job in `apps/jobs`, or something two of them share?
 - Would two workspaces otherwise each have this? Then it belongs in `packages/web` (an Astro app's setup) or `packages/worker` (a
-  Worker's), and the change is made there, never copied. Ask if it is really the same thing in both, or two things that look alike.
+  job's), and the change is made there, never copied. Ask if it is really the same thing in both, or two things that look alike.
 - Is it the design system's? Markup that no component fits becomes a component (**designsystem-components**), not a `className`.
 
 **Data**
 - Can the source give it again? Then it is not stored. Can it be computed? Then it is not stored.
-- Of what stays: records → **D1** (narrow tables, only the columns that are read), raw originals and backups → **R2**, small state →
-  **KV**. Which, and in which database (`site` and `library` in `packages/db`; `music`, `watching`, `gameplay` in `workers/activity`)?
+- Of what stays: records → **Supabase** (narrow tables, only the columns that are read), raw originals and backups → storage, small
+  state → a `state` table. Which schema (`site`, `music`, `watching`, `gameplay`, `jobs`)? What has not moved yet is still in D1/R2/KV.
 - Which columns will actually be read? Name them. A column nothing reads is not added.
 - Is any of it the owner's private data, or an e-mail address, money, health or a home address? Those never reach a public page.
-- What does the page show while the data is not there (no migration, no import, D1 down)? Every reader of D1 has an answer to this:
+- What does the page show while the data is not there (no migration, no import, the database down)? Every reader has an answer to this:
   the checked-in snapshot (`apps/cv`), the checked-in words (`apps/forside`), or no section at all.
 
 **Addresses**
@@ -65,11 +65,11 @@ The questions worth asking here, by what they settle:
 - Is an old address being replaced? Then it is a 301 in the app's moved paths, never a page kept alive.
 
 **Sources and time**
-- Does it fetch something outside Cloudflare during a page request? A Worker on the zone gets 525 for that, and there is no relay: a
-  scheduled Worker copies the source into D1 and the app reads it there, or the page links out to it.
-- Does it need to run on its own? Then it is a `scheduled` on a Worker and a line in `workers/scheduler/src/jobs.ts`; the scheduler is
-  the only Worker on the account with a Cron Trigger.
-- How many subrequests does one run take? The free plan allows 50, a fetch or a D1 query or a batch counting as one. Say the number.
+- Does it fetch something outside during a page request? A scheduled job copies the source into Supabase and the app reads it there,
+  or the page links out to it.
+- Does it need to run on its own? Then it is a job in `apps/jobs` with a cron in its `vercel.json`. Sub-daily cron needs Vercel Pro;
+  on Hobby the same functions are called from GitHub Actions (the jobs' README).
+- How many calls does one run take, and how long does it run? Say the number; the function's `maxDuration` is the ceiling.
 
 **Done**
 - What will be checked before it is called done: which `npm` scripts, and what will be looked at in a browser or `wrangler dev`?
@@ -110,19 +110,18 @@ change rots. What survives a change belongs in the repository's own documents, i
 | A page a person reads | `apps/<app>/src/pages`, built from the design system | `designsystem-ux` |
 | A whole new place on the site | `npm run new-app -- <name>`, then its row in the root `README.md` | this skill, `lmfaole-implement` |
 | Something every Astro app does | `packages/web` (`@lmfaole/web`) | its `AGENTS.md` |
-| Something every Worker does | `packages/worker` (`@lmfaole/worker`) | its `AGENTS.md` |
-| Work on a schedule, or a source copied into D1 | `workers/<name>` + a line in `workers/scheduler/src/jobs.ts` | `lmfaole-implement` |
-| Showing what a host outside Cloudflare has | a Worker that copies it into D1, read by the app; or a link out | `lmfaole-implement` |
-| A schema more than one Worker uses | `packages/db/<database>/migrations` | `packages/db/README.md` |
+| Something every job does | `packages/worker` (`@lmfaole/worker`) | its `AGENTS.md` |
+| Work on a schedule, or a source copied into Supabase | a job in `apps/jobs` + a cron in its `vercel.json` | `lmfaole-implement` |
+| Showing what an outside host has | a job that copies it into Supabase, read by the app; or a link out | `lmfaole-implement` |
+| A schema more than one thing uses | `packages/db/<database>/migrations` | `packages/db/README.md` |
 | Markup no component fits | `packages/designsystem` | `designsystem-components` |
 
 ## 5. What is deliberately not built
 
 Say so, rather than building it, when a request implies:
 
-- **A second address for something.** One page, one address. No custom domain, no workers.dev address (except `activity`'s read-only
-  API), no `www.`.
-- **A cron on a Worker other than `scheduler`.** The account has five Cron Triggers; one Worker owns them and calls the others.
+- **A second address for something.** One page, one address. No custom domain, no workers.dev address, no `www.`.
+- **A second scheduler.** One cron per job in `apps/jobs/vercel.json`; nothing else starts a job on a schedule.
 - **Storing what a source can give again, or what can be computed.** Registry data and pictures are fetched, not kept.
 - **A login, a session, a cookie that is read on the server.** The pages are the same for every visitor, which is what lets them be kept
   in a shared cache; a cookie read on the server takes that away.

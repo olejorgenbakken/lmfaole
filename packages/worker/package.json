@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "What every Worker on lmfaole.party shares: the wrangler conventions, D1's interface and its SQLite stand-in for the tests, fetch, the scheduled run's helpers, env files and the tsconfig of a cron Worker. Shipped as source.",
+  "description": "What the jobs and apps share: Postgres in Supabase behind prepare/bind, key/value state, fetch, a cron run's helpers, env files, JSON reading, the test fakes and the strict tsconfig. The name stays @lmfaole/worker until the apps leave Cloudflare, so nothing that imports it changes in this move. Shipped as source.",
   "repository": "github:lmfaole/lmfaole",
   "engines": {
     "node": ">=24"
@@ -15,14 +15,20 @@
   "exports": {
     "./conventions": "./src/conventions.ts",
     "./d1": "./src/d1.ts",
+    "./db": "./src/db.ts",
+    "./state": "./src/state.ts",
     "./fetch": "./src/fetch.ts",
     "./scheduled": "./src/scheduled.ts",
     "./cron": "./src/cron.ts",
     "./env": "./src/env.ts",
     "./json": "./src/json.ts",
     "./testing": "./src/testing.ts",
+    "./tsconfig.jobs.json": "./tsconfig.jobs.json",
     "./tsconfig.worker.json": "./tsconfig.worker.json",
     "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "dependencies": {
+    "postgres": "^4.3.0"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

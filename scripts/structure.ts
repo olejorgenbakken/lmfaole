@@ -58,6 +58,20 @@ const LAYOUTS: Record<string, Layout> = {
     says: "a Worker keeps src/ (flat: worker.ts and the work, a test beside each; src/fixtures/), migrations/ and scripts/",
     allowed: [ROOT_FILE, SCRIPTS, /^src\/(?:fixtures\/)?[^/]+$/u, /^migrations\//u],
   },
+  // The scheduled jobs on Vercel: api/ is Vercel's entry points (one file per cron), src/ the work a folder per job (flat, a test
+  // beside each) with the shared handler/env at its top, supabase/ the migrations this app owns, scripts/ what is run by hand.
+  jobs: {
+    says: "the jobs keep api/ (Vercel's entry points, flat), src/ (a folder per job, flat, a test beside each; the activity job's D1 migrations as test fixtures), supabase/migrations/ and scripts/",
+    allowed: [
+      ROOT_FILE,
+      SCRIPTS,
+      /^api\/[^/]+$/u,
+      /^src\/[^/]+$/u,
+      /^src\/[\da-z-]+\/(?:fixtures\/)?[^/]+$/u,
+      /^src\/activity\/migrations\/[\da-z-]+\/[^/]+$/u,
+      /^supabase\/migrations\/[^/]+$/u,
+    ],
+  },
   designsystem: {
     says:
       "the design system keeps a folder per component (src/components/<name>/: <name>.tsx, its tests, its stories and their __screenshots__), " +
@@ -114,6 +128,7 @@ export function kindOf(workspace: string): string {
     "packages/designsystem": "designsystem",
     "packages/db": "db",
     "apps/inventory": "spa",
+    "apps/jobs": "jobs",
   }
   if (special[workspace] !== undefined) return special[workspace]
   if (workspace.startsWith("apps/")) return "astro"
@@ -171,11 +186,12 @@ export function nameProblems(files: readonly string[]): Problem[] {
 const LIB = [
   /^apps\/[^/]+\/src\/lib\/[^/]+\.tsx?$/u,
   /^workers\/[^/]+\/src\/[^/]+\.ts$/u,
+  /^apps\/jobs\/src\/(?:[\da-z-]+\/)?[^/]+\.ts$/u,
   /^packages\/(?:web|worker)\/src\/[^/]+\.ts$/u,
   /^packages\/designsystem\/src\/lib\/[^/]+\.tsx?$/u,
 ]
-/** What needs no test of its own: the tests, the test helpers (`testing.ts`), declarations, and a Worker's entry, which only wires the work. */
-const NO_TEST = /(?:\.test\.tsx?|\/testing\.ts|\.d\.ts|^workers\/[^/]+\/src\/worker\.ts)$/u
+/** What needs no test of its own: the tests, the test helpers (`testing.ts`), declarations, and an entry (`worker.ts`, a job's `run.ts`), which only wires the work. */
+const NO_TEST = /(?:\.test\.tsx?|\/testing\.ts|\.d\.ts|^workers\/[^/]+\/src\/worker\.ts|^apps\/jobs\/src\/[\da-z-]+\/run\.ts)$/u
 /** A line that exports something that runs: a file without one exports only types, and a type has nothing to test. */
 const RUNTIME_EXPORT = /^export (?!type\b|interface\b|declare\b)/mu
 

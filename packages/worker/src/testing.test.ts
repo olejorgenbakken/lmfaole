@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { migratedSqlite, sqliteD1 } from "./testing.ts"
+import { migratedSqlite, fakeDatabase } from "./testing.ts"
 
 // node:sqlite's rows have no prototype.
 const rows = (answer: { results: object[] }) => answer.results.map((row) => ({ ...row }))
@@ -8,7 +8,7 @@ const rows = (answer: { results: object[] }) => answer.results.map((row) => ({ .
 const fresh = () => {
   const sqlite = migratedSqlite(new URL("file:///nowhere/"), false)
   sqlite.exec("CREATE TABLE t (n INTEGER PRIMARY KEY, name TEXT)")
-  return { sqlite, db: sqliteD1(sqlite) }
+  return { sqlite, db: fakeDatabase(sqlite) }
 }
 
 test("the SQLite D1 reads and writes, a statement alone or bound", async () => {

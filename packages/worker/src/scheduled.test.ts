@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { counted, settle } from "./scheduled.ts"
-import { fakeFetch, migratedSqlite, sqliteD1 } from "./testing.ts"
+import { fakeFetch, migratedSqlite, fakeDatabase } from "./testing.ts"
 
 test("settle waits for every job and fails the run with each failure", async () => {
   let done = false
@@ -29,7 +29,7 @@ test("counted counts each fetch, query and batch once, and the batch still reach
   sqlite.exec("CREATE TABLE t (n INTEGER)")
   const { fetch } = fakeFetch([[() => true, () => ({})]])
   const run = counted(fetch)
-  const db = run.database(sqliteD1(sqlite))
+  const db = run.database(fakeDatabase(sqlite))
   await run.fetch("https://example.com")
   await db.batch([db.prepare("INSERT INTO t VALUES (?)").bind(1), db.prepare("INSERT INTO t VALUES (?)").bind(2)])
   assert.deepEqual({ ...(await db.prepare("SELECT count(*) AS n FROM t").first()) }, { n: 2 })

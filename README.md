@@ -1,12 +1,14 @@
 # lmfaole
 
-lmfaole's apps, workers and design system in one repository. Apps run on Cloudflare. Records usually live in D1, raw originals and backups in R2, and small state in KV. The festival catalogue is maintained in a separate Supabase project and copied into the Worker build.
+lmfaole's apps, jobs and design system in one repository, moving from Cloudflare to Vercel and Supabase (below). The scheduled jobs are Vercel Cron functions writing Supabase; the Astro apps still run on Cloudflare until each is migrated. The festival catalogue is maintained in a separate Supabase project and copied into the Worker build.
 
 | Path | What | Address |
 | --- | --- | --- |
 | `packages/designsystem` | The design system: theme, building blocks, components (React 19, Tailwind 4, shipped as source), and Storybook as the workbench the components are built and tested in, run locally | – |
 | `packages/web` | What every Astro app shares (`@lmfaole/web`): Astro config, security headers, CDN page cache, Supabase reading, document, 404, tsconfig | – |
 | `packages/worker` | What every Worker shares (`@lmfaole/worker`): the conventions of a `wrangler.jsonc`, the D1 types, fetch, the cron's helpers, the strict tsconfig, the D1 stand-in for tests | – |
+| `packages/web` | What every Astro app shares (`@lmfaole/web`): Astro config, security headers, edge page cache, D1 reading, document, 404, tsconfig | – |
+| `packages/worker` | What the jobs and apps share (`@lmfaole/worker`, name kept until the apps leave Cloudflare): Postgres in Supabase behind `prepare`/`bind`, key/value state, fetch, a cron run's helpers, the strict tsconfig, the test fakes; the `wrangler.jsonc` conventions are deprecated there | – |
 | `apps/cv` | The CV, from a checked-in snapshot (Astro on Workers, the Worker `work`) | lmfaole.party/cv |
 | `apps/design` | The design system's documentation: its guides, its tokens and a page for every component, built from the design system itself (Astro on Vercel) | lmfaole.party/design |
 | `apps/festivaler` | Natur- og utendørsfestivaler i Norge i 2027, med datoer og priser fra Supabase (Astro on Vercel) | lmfaole.party/festivaler |
@@ -19,6 +21,9 @@ lmfaole's apps, workers and design system in one repository. Apps run on Cloudfl
 | `workers/catalog` | Public GitHub (repos, PRs, issues, contribution calendar) into D1 `site` | cron |
 | `workers/likes-sync` | Spotify likes → Last.fm loves | cron |
 | `workers/scheduler` | The account's one Cron Trigger (every quarter hour): calls `scheduled` on the Workers above whose job is due (`src/jobs.ts`) | cron |
+| `apps/medier` | What I listen to, watch and play, in one stream that links out to each service (Astro on Workers, reads D1 only) | lmfaole.party/medier |
+| `apps/presentasjoner` | My talks, slide by slide with notes, and each as PDF from R2 (Astro on Workers; the content is `content/*/presentasjon.json`) | lmfaole.party/presentasjoner |
+| `apps/jobs` | The scheduled jobs on Vercel Cron: activity (ListenBrainz, Last.fm, Trakt, Letterboxd, Steam, RetroAchievements into Supabase), catalog (public GitHub into `site`), likes-sync (Spotify likes → Last.fm loves) | cron |
 
 Each was a repository of its own (`lmfaole/designsystem`, `lmfaole.party`, `medier`, `podkast`, `startside`, `services`); those are archived,
 and their history stays there. This repository starts from their state on 2026-11-25 (without the podcast player `podkast`, which was dropped;
@@ -114,5 +119,10 @@ What has to move, by coupling:
 | `workers/scheduler` | The one Cron Trigger calling the others | Vercel Cron Jobs, one per schedule |
 | `packages/web`, `packages/worker` | Shared Astro/Worker setup, wrangler conventions | Shared Vercel setup; wrangler conventions retire with the last Worker |
 | `packages/db` | D1 migrations for `site`; Postgres migrations for `music`/`watching`/`gameplay` (`migrations-pg`) | Postgres migrations in Supabase |
+| `workers/activity`, `workers/catalog` | Cron Workers writing D1, backups to R2 | Done in code: `apps/jobs` on Vercel Cron writing Supabase; backups to Supabase Storage still to do at cutover |
+| `workers/likes-sync` | Cron Worker, state in KV | Done in code: `apps/jobs`, state in the `jobs` schema |
+| `workers/scheduler` | The one Cron Trigger calling the others | Done in code: Vercel Cron Jobs in `apps/jobs/vercel.json`, one per schedule (sub-daily needs Pro, or the GitHub Actions caller in the jobs' README) |
+| `packages/web`, `packages/worker` | Shared Astro/Worker setup, wrangler conventions | Shared Vercel setup; `packages/worker` now holds the jobs' Postgres/state/fetch, its wrangler conventions deprecated until the last app moves |
+| `packages/db` | D1 migrations for `site` | Postgres migrations in Supabase |
 
 Open questions before data moves: the existing Supabase project is free tier and holds the personal inventory; whether the site data fits there in its own schemas or needs a second project (and what that costs) is decided before the first D1 export. D1 exports are SQLite dumps; schemas convert to Postgres, data imports once per database, and the app reads Supabase before its route moves.

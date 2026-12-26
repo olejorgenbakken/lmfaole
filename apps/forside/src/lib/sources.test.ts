@@ -1,4 +1,4 @@
-// The list `/kilder` is written from: its schedules are the scheduler's, so the page never names a time the sources are not fetched at.
+// The list `/kilder` is written from: its schedules are the jobs', so the page never names a time the sources are not fetched at.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -6,19 +6,17 @@ import { test } from 'node:test'
 import type { Schedule } from './next-sync.ts'
 import { ACCOUNTS, APP_LABELS, KIND_LABELS, SOURCES } from './sources.ts'
 
-/** The crons of `workers/scheduler/src/jobs.ts`, read as text: the app does not import a Worker's source. */
-const CRONS = [...readFileSync(new URL('../../../../workers/scheduler/src/jobs.ts', import.meta.url), 'utf8').matchAll(/cron: "([^"]+)"/g)].map(
-  (match) => match[1],
-)
+/** The crons of `apps/jobs/vercel.json`, read as text: the app does not import a job's source. */
+const CRONS = [...readFileSync(new URL('../../../jobs/vercel.json', import.meta.url), 'utf8').matchAll(/"schedule": "([^"]+)"/g)].map((match) => match[1])
 
-/** A schedule as the cron that would run it, in the scheduler's own notation. */
+/** A schedule as the cron that would run it, in the jobs’ own notation. */
 function cronOf(schedule: Schedule): string {
   const everyThird = schedule.hours.length === 8 && schedule.hours.every((hour, at) => hour === at * 3)
   return `${schedule.minute} ${everyThird ? '*/3' : schedule.hours.join(',')} * * ${schedule.weekday ?? '*'}`
 }
 
-test('every source that is fetched on a schedule is fetched by one of the scheduler’s jobs', () => {
-  assert.ok(CRONS.length > 0, 'the scheduler’s jobs were not found')
+test('every source that is fetched on a schedule is fetched by one of the jobs', () => {
+  assert.ok(CRONS.length > 0, 'the jobs’ crons were not found')
   for (const { app, sources } of SOURCES) {
     for (const source of sources) {
       if (source.schedule !== null) assert.ok(CRONS.includes(cronOf(source.schedule)), `${app}: ${source.label} (${cronOf(source.schedule)})`)

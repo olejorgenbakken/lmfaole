@@ -1,4 +1,4 @@
-/** fetch for a Worker's run: the type the sync code takes (so a test can hand it `fakeFetch`), and the global fetch made safe to pass around, with a
+/** fetch for a job's run: the type the sync code takes (so a test can hand it `fakeFetch`), and the global fetch made safe to pass around, with a
  *  User-Agent, a timeout and retries when asked for. Pure apart from the fetch itself. */
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>
@@ -8,7 +8,7 @@ export interface FetchOptions {
   userAgent?: string
   /** Milliseconds before a request is given up (an `AbortSignal.timeout`, alongside the request's own signal). */
   timeout?: number
-  /** Further tries of a GET or HEAD that failed on the network, timed out or was answered 429 or 5xx. Each try is a subrequest (50 a run on the free plan). */
+  /** Further tries of a GET or HEAD that failed on the network, timed out or was answered 429 or 5xx. Each try is a call the run makes. */
   retries?: number
   /** The wait before the first retry, doubled for each one after, or the answer's `Retry-After` when that is shorter than a minute. 500 ms by default. */
   backoff?: number
@@ -62,10 +62,10 @@ async function once(
 }
 
 /**
- * The global fetch as a function of its own: workerd throws «Illegal invocation» when `fetch` is called as a method of something else (`options.fetch(…)`).
+ * The global fetch as a function of its own, so a sync can be handed it (or a test's fake) and call it as `options.fetch(…)`.
  * Without options it is only that.
  */
-export function workerFetch(options: FetchOptions = {}): (input: string | URL | Request, init?: RequestInit) => Promise<Response> {
+export function jobFetch(options: FetchOptions = {}): (input: string | URL | Request, init?: RequestInit) => Promise<Response> {
   const { userAgent, timeout, retries = 0, backoff = 500, sleep = wait } = options
   const inner = options.fetch ?? ((input: string | URL | Request, init?: RequestInit) => fetch(input, init))
   if (userAgent === undefined && timeout === undefined && retries === 0) return (input, init) => inner(input, init)
@@ -82,3 +82,6 @@ export function workerFetch(options: FetchOptions = {}): (input: string | URL | 
     }
   }
 }
+
+/** Deprecated: the Worker name, kept while anything still imports it; new code says `jobFetch`. */
+export const workerFetch = jobFetch
