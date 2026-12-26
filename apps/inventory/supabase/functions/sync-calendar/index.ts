@@ -10,8 +10,11 @@
 //
 // Incremental via google_sync_state.sync_token; HTTP 410 (token expired)
 // resets to a full import window. Cancelled events land as
-// lifecycle_status='deleted'. Calendar rows are records, not review items,
-// so processing_status is 'processed' on arrival.
+// lifecycle_status='deleted'. Rows use only the inbox columns verified
+// live/in-repo (provider, external_id, event_type, lifecycle_status,
+// source_updated_at, payload, payload_hash); the full Google event is the
+// payload, mirroring gmail.message_imported rows. Full column list:
+// ../../queries/external-event-inbox-inspect.sql
 
 import postgres from 'npm:postgres@3.4.7'
 
@@ -121,48 +124,33 @@ Deno.serve(async (request) => {
     for (const event of events) {
       if (!event.id) continue
       const lifecycle = event.status === 'cancelled' ? 'deleted' : 'active'
-      const occurredAt = event.start?.dateTime ?? event.start?.date ?? null
-      const raw = JSON.stringify(event)
-      // Live external_event_inbox shape (verified 2026-12-26): provider,
-      // external_id, kind, title, snippet, sender, occurred_at, raw,
-      // processing_status, lifecycle_status — no event_type/payload columns.
+      const payload = JSON.stringify(event)
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload))
+      const payloadHash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
       const existing = await sql`
         select id from app_private.external_event_inbox
         where provider = 'google_calendar'
-          and kind = 'calendar.event_imported'
+          and event_type = 'calendar.event_imported'
           and external_id = ${event.id}
         limit 1
       `
       if (existing.length) {
         await sql`
           update app_private.external_event_inbox
-          set title = ${event.summary ?? null},
-              snippet = ${event.description?.slice(0, 500) ?? null},
-              sender = ${event.organizer?.email ?? null},
-              occurred_at = ${occurredAt},
-              raw = ${raw}::text::jsonb,
-              lifecycle_status = ${lifecycle},
-              lifecycle_updated_at = now(),
-              deleted_at = case when ${lifecycle} = 'deleted' then now() else null end,
+          set lifecycle_status = ${lifecycle},
               source_updated_at = ${event.updated ?? null},
-              processing_status = 'processed',
-              processed_at = now(),
-              updated_at = now()
+              payload = ${payload}::text::jsonb,
+              payload_hash = ${payloadHash}
           where id = ${existing[0].id}
         `
       } else {
         await sql`
           insert into app_private.external_event_inbox
-            (provider, external_id, kind, title, snippet, sender, occurred_at,
-             received_at, raw, lifecycle_status, lifecycle_updated_at,
-             deleted_at, source_updated_at, processing_status, processed_at)
+            (provider, external_id, event_type, lifecycle_status,
+             source_updated_at, payload, payload_hash)
           values ('google_calendar', ${event.id}, 'calendar.event_imported',
-                  ${event.summary ?? null},
-                  ${event.description?.slice(0, 500) ?? null},
-                  ${event.organizer?.email ?? null}, ${occurredAt}, now(),
-                  ${raw}::text::jsonb, ${lifecycle}, now(),
-                  case when ${lifecycle} = 'deleted' then now() else null end,
-                  ${event.updated ?? null}, 'processed', now())
+                  ${lifecycle}, ${event.updated ?? null},
+                  ${payload}::text::jsonb, ${payloadHash})
         `
       }
       written++
