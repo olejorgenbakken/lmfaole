@@ -49,12 +49,21 @@ export function isFestival(value: unknown): value is Festival {
     value.year === 2027 &&
     isNullableString(value.start_date) &&
     isNullableString(value.end_date) &&
-    (value.date_status === 'confirmed' || value.date_status === 'reported' || value.date_status === 'not_announced') &&
+    (value.date_status === 'confirmed' ||
+      value.date_status === 'reported' ||
+      value.date_status === 'not_announced') &&
     isNullableString(value.ticket_url) &&
-    (value.ticket_status === 'on_sale' || value.ticket_status === 'sold_out' || value.ticket_status === 'coming_soon' || value.ticket_status === 'unknown') &&
+    (value.ticket_status === 'on_sale' ||
+      value.ticket_status === 'sold_out' ||
+      value.ticket_status === 'coming_soon' ||
+      value.ticket_status === 'unknown') &&
     isNullableNumber(value.price_min_nok) &&
     isNullableNumber(value.price_max_nok) &&
-    (value.price_status === 'verified' || value.price_status === 'reported' || value.price_status === 'not_announced' || value.price_status === 'unknown' || value.price_status === 'free') &&
+    (value.price_status === 'verified' ||
+      value.price_status === 'reported' ||
+      value.price_status === 'not_announced' ||
+      value.price_status === 'unknown' ||
+      value.price_status === 'free') &&
     isNullableString(value.price_note) &&
     typeof value.edition_source_url === 'string' &&
     isNullableString(value.price_source_url) &&
@@ -75,7 +84,9 @@ function parseDate(value: string): Date {
 }
 
 export function festivalDateLabel(festival: Festival): string {
-  if (festival.start_date === null || festival.end_date === null) return 'Dato ikke publisert'
+  if (festival.start_date === null || festival.end_date === null) {
+    return 'Dato ikke publisert'
+  }
 
   const start = dateFormatter.format(parseDate(festival.start_date))
   if (festival.start_date === festival.end_date) return start
@@ -94,7 +105,10 @@ export function festivalPriceLabel(festival: Festival): string {
 
   let label = ''
   if (min !== null && max !== null) {
-    label = min === max ? `${priceFormatter.format(min)} kr` : `${priceFormatter.format(min)}–${priceFormatter.format(max)} kr`
+    label =
+      min === max
+        ? `${priceFormatter.format(min)} kr`
+        : `${priceFormatter.format(min)}–${priceFormatter.format(max)} kr`
   } else if (min !== null) {
     label = `Fra ${priceFormatter.format(min)} kr`
   } else if (max !== null) {
