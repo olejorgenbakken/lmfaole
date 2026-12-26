@@ -1,6 +1,6 @@
 # lmfaole
 
-lmfaole's apps, workers and design system in one repository. Apps run on Cloudflare. Records usually live in D1, raw originals and backups in R2, and small state in KV. The festival catalogue is maintained in a separate Supabase project and copied into the static build.
+lmfaole's apps, workers and design system in one repository. Apps run on Cloudflare. Records usually live in D1, raw originals and backups in R2, and small state in KV. The festival catalogue is maintained in a separate Supabase project and copied into the Worker build.
 
 | Path | What | Address |
 | --- | --- | --- |

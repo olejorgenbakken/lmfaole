@@ -8,7 +8,7 @@ Festivaloversikten på <https://lmfaole.party/festivaler/>, Astro on Cloudflare 
 - Everything is under Astro's base `/festivaler/`; use `import.meta.env.BASE_URL`, never a hard-coded root path. No cookies and no service worker.
 - The source of truth is the separate Supabase project `wildflower-atlas` (`bmttpdzzpevfohlvyqoa`). The schema, RLS policies, seed data and public view are versioned in `supabase/migrations/`.
 - `scripts/sync-data.mjs` reads only the public, RLS-protected `festival_catalogue` view with the publishable key, then writes `src/data/festivals.json`.
-  The page is prerendered from that snapshot: never fetch Supabase at request time and never put the key in browser code. A publishable key is not a service-role secret.
+  The Worker renders the page from that bundled snapshot: never fetch Supabase at request time and never put the key in browser code. A publishable key is not a service-role secret.
 - Dates and prices are source-backed. `confirmed` means the organizer or ticketing page states the date; `reported` means an external listing reports it and the organizer has not confirmed it in the checked source.
   Price statuses distinguish verified, reported, not announced, unknown and free. Never fill an unknown amount with an estimate.
 - No service-role key, database password, or write-capable credential may be committed or exposed to the app.

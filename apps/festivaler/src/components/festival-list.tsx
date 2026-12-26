@@ -75,7 +75,7 @@ export default function FestivalList({
         description="Natur, fjell, skog, fjord, øyer og kyst – samlet i én oversikt."
       />
       <SearchField label="Søk i festivalene" action={base} value={query} />
-      <Text role="quiet">{count} {noun}</Text>
+      <Text role="quiet">{`${count} ${noun}`}</Text>
       <PageSection id="festivaler" title="Festivaler i 2027" icon="calendar">
         {rows.length === 0 ? (
           <EmptyState reason="no-results" what="festivaler" query={query} />
