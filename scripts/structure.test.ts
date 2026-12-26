@@ -128,7 +128,15 @@ describe("names", () => {
     ]) {
       assert.ok(wellNamed(name), name)
     }
-    for (const name of ["deck_outline.py", "0002_dump_history.sql", "20261226103155_create_festival_catalogue_and_seed_2027.sql", "_headers", "__screenshots__"]) assert.ok(wellNamed(name), name)
+    for (const name of [
+      "deck_outline.py",
+      "0002_dump_history.sql",
+      "20261226103155_create_festival_catalogue_and_seed_2027.sql",
+      "_headers",
+      "__screenshots__",
+    ]) {
+      assert.ok(wellNamed(name), name)
+    }
     for (const name of ["AlbumSleeve.tsx", "chart_time.png", "Overview.mdx", "_data.ts", "Notes.md", "deck-outline.py"]) {
       assert.ok(!wellNamed(name), name)
     }
