@@ -120,3 +120,25 @@ Dumps are idempotent (`on conflict do nothing`), so re-runs are safe.
    watching watches 3141, music listens 150971 after delta).
 6. **Delete the function and the bucket** once counts check out — it
    executes arbitrary SQL from Storage.
+
+## Metadata sources (2026-12-26)
+
+In git, deploy like `sync-calendar` (JWT off, `SYNC_WORKER_SECRET` +
+`SUPABASE_DB_URL` secrets, `x-sync-worker-secret` header). Apply
+`../migrations/20261226234000_metadata_sources.sql` first
+(`metadata.observations`, RLS deny-all).
+
+- `sync-musicbrainz` — no key. POST `{"artist":"…"}` or `{"mbid":"…"}`.
+  1 req/s, CC0.
+- `sync-tvmaze` — no key. POST `{"query":"…"}` or `{"tvmaze_id":123}`.
+  CC BY-SA, attribute TVmaze.
+- `sync-hardcover` — Vault `hardcover_token` (personal access token from
+  the existing @lmfaole account). Missing token → `501 not_configured`.
+- `sync-discogs` — Vault `discogs_token` (personal access token, lmfaole).
+  Attribution required; restricted data, no permanent catalogue mirror.
+- `sync-setlistfm` — Vault `setlistfm_api_key` (free key applied for in
+  the lmfaole account). POST `{"artist":"…"}`; stores id/url/date only.
+- Google Contacts: `gmail-oauth-setup` now also requests
+  `contacts.readonly` and stores `contacts_refresh_token` in Vault.
+  One re-consent (all three scopes together) before a contacts sync
+  function can read the People API.

@@ -4,7 +4,7 @@
 // Why: the original consent only granted gmail.readonly, so sync-calendar
 // fails with insufficient authentication scopes, and the OAuth app is still
 // in Testing (refresh tokens expire ~7 days). This function requests
-// gmail.readonly + calendar.readonly with access_type=offline and
+// gmail.readonly + calendar.readonly + contacts.readonly with access_type=offline and
 // prompt=consent, then stores the refresh token as both
 // calendar_refresh_token and gmail_refresh_token in Vault. The token value
 // is never shown, logged, or returned.
@@ -23,7 +23,11 @@
 import postgres from 'npm:postgres@3.4.7'
 
 const REDIRECT_URI = 'https://ltmvtfwthmztbehpvgyn.supabase.co/functions/v1/gmail-oauth-setup/callback'
-const SCOPES = ['https://www.googleapis.com/auth/gmail.readonly', 'https://www.googleapis.com/auth/calendar.readonly'].join(' ')
+const SCOPES = [
+  'https://www.googleapis.com/auth/gmail.readonly',
+  'https://www.googleapis.com/auth/calendar.readonly',
+  'https://www.googleapis.com/auth/contacts.readonly',
+].join(' ')
 
 const required = (name: string) => {
   const value = Deno.env.get(name)
@@ -61,7 +65,7 @@ async function validState(secret: string, state: string | null): Promise<boolean
 }
 
 async function storeRefreshToken(sql: postgres.Sql, refreshToken: string): Promise<void> {
-  for (const name of ['calendar_refresh_token', 'gmail_refresh_token']) {
+  for (const name of ['calendar_refresh_token', 'gmail_refresh_token', 'contacts_refresh_token']) {
     const existing = await sql`select id from vault.secrets where name = ${name}`
     if (existing.length) {
       await sql`select vault.update_secret(${existing[0].id}, ${refreshToken})`
@@ -103,8 +107,8 @@ Deno.serve(async (request) => {
     if (!token.refresh_token) {
       return page('Ingen refresh-token', 'Google ga ingen refresh-token. Prøv igjen — prompt=consent skal tvinge en ny.', 502)
     }
-    if (token.scope && (!token.scope.includes('gmail') || !token.scope.includes('calendar'))) {
-      return page('Mangler scope', `Tokenet dekker ikke begge scopes: ${token.scope}`, 502)
+    if (token.scope && (!token.scope.includes('gmail') || !token.scope.includes('calendar') || !token.scope.includes('contacts'))) {
+      return page('Mangler scope', `Tokenet dekker ikke alle scopes: ${token.scope}`, 502)
     }
 
     const sql = postgres(required('SUPABASE_DB_URL'), { max: 1, prepare: false, idle_timeout: 5 })
@@ -115,8 +119,8 @@ Deno.serve(async (request) => {
     }
     return page(
       'Ferdig',
-      'Refresh-token lagret i Vault som calendar_refresh_token og gmail_refresh_token. ' +
-        'Gmail- og Calendar-sync bruker den fra neste kjøring. Du kan lukke fanen.',
+      'Refresh-token lagret i Vault som calendar_refresh_token, gmail_refresh_token og contacts_refresh_token. ' +
+        'Gmail-, Calendar- og Contacts-sync bruker den fra neste kjøring. Du kan lukke fanen.',
     )
   }
 
