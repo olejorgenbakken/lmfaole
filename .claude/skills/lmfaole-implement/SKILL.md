@@ -1,6 +1,6 @@
 ---
 name: lmfaole-implement
-description: Use when writing or changing code in this repository, once the goal is clear - how a change is built here: the shared packages an Astro app and a Worker are made of, reading D1 with a fallback, migrations, the pure-function-and-test style, comments and on-screen language, dependencies and secrets, the checks that must pass, and committing straight to main. Covers the questions to keep asking while building and what to document as you go.
+description: Use when writing or changing code in this repository, once the goal is clear - how a change is built here: the shared packages an Astro app and a job are made of, reading the database with a fallback, migrations, the pure-function-and-test style, comments and on-screen language, dependencies and secrets, the checks that must pass, and committing straight to main. Covers the questions to keep asking while building and what to document as you go.
 ---
 
 # Build a change in this repository
@@ -11,11 +11,11 @@ Work from the spec (**lmfaole-design**). If there is no spec, there is no change
 
 - Read the workspace's `AGENTS.md` and `README.md`. **Its rules beat the general ones**, and they are specific: which bindings it has,
   what it may never do, what to check before saying done.
-- Check whether what you are about to write is already in `packages/web` (an Astro app's setup) or `packages/worker` (a Worker's).
+- Check whether what you are about to write is already in `packages/web` (an Astro app's setup) or `packages/worker` (a job's).
   **A change to shared setup is made there, not copied into an app.** Only what is the same in every one of them goes there; what one
   does differently is an option, a prop or a slot when another could use it, and stays in the app otherwise. Never a branch on an app's
   name.
-- A change in `packages/web` or `packages/worker` is a change to every app or Worker: its own checks, then each user's, before done.
+- A change in `packages/web` or `packages/worker` is a change to every app or job: its own checks, then each user's, before done.
 
 ## 2. Keep asking while you build
 
@@ -57,34 +57,33 @@ An app is a path of `lmfaole.party`, server-rendered on Workers, put together fr
 - **A new app** is `npm run new-app -- <name> --description "…"`: the app, its Worker and routes, a front page and a 404, the headers and
   their test, the design system's skills, its docs, its workflow, and its row in the root `README.md`. Then `npm install` at the root.
 
-## 4. A Worker
+## 4. A job
 
-- **`wrangler.jsonc`** says what `packages/worker/src/conventions.ts` requires: the shared `compatibility_date`, `preview_urls: false`,
-  observability on, the name of its directory, no route, and `"triggers": { "crons": [] }` unless it is `scheduler` (which owns the
-  account's one Cron Trigger and calls the others' `scheduled`). `scripts/conventions.test.ts` holds every one of them to it. A newer
-  compatibility date is changed in `conventions.ts` and in every `wrangler.jsonc` at once.
-- **`src/worker.ts`** is thin: an `Env` interface of its bindings, and a `scheduled` (and a `fetch` where it answers) that wires the pure
-  work together. The work itself is in its own files, pure, with the fetch and the database passed in.
-- **Fetching:** `workerFetch({ timeout, retries })` from `@lmfaole/worker/fetch`. With no options it is the global `fetch` and nothing
-  else; a timeout, retries or a User-Agent are asked for explicitly. An *app* never fetches a host outside Cloudflare during a page
-  request (525 on the zone, and there is no relay): a scheduled Worker copies the source into D1 and the app reads it there, or the page
-  links out.
-- **A scheduled run:** `settle([...])` from `@lmfaole/worker/scheduled` waits for every job and fails the run when one failed, so the
-  dashboard and the scheduler see it. `counted` counts the run's subrequests. **The free plan allows 50 a run** - a fetch, a D1 query or a
-  batch is one. Write the count in a comment above the jobs, as `workers/activity/src/worker.ts` does, and keep it true.
-- **Migrations** are `migrations/*.sql` (or `migrations/<database>/*.sql`), numbered, with a comment at the top of each table saying what
-  one row is and why the key is the key. Narrow tables, only the columns that are read. The Worker's `deploy` script applies them before
-  it deploys. A schema more than one Worker uses lives in `packages/db`.
-- **A new scheduled job** is a line in `workers/scheduler/src/jobs.ts` (the binding and its cron, in UTC) and the service binding in the
-  scheduler's `wrangler.jsonc`.
+- **A job is `apps/jobs/api/<job>.ts` (one line: `cronHandler("<job>", run<Job>)`) plus `src/<job>/`** — the work in its own files,
+  pure, with the fetch and the database passed in, and `run.ts` wiring it to env and schemas. The handler requires `CRON_SECRET`
+  and answers JSON; the schedule is a cron in `apps/jobs/vercel.json`, held to its times by `src/schedules.test.ts`. Sub-daily
+  cron needs Vercel Pro; on Hobby a GitHub Actions workflow calls the same functions (the jobs' README).
+- **Fetching:** `jobFetch({ timeout, retries })` from `@lmfaole/worker/fetch`. With no options it is the global `fetch` and nothing
+  else; a timeout, retries or a User-Agent are asked for explicitly. An *app* never fetches an outside host during a page request:
+  a job copies the source into Supabase and the app reads it there, or the page links out.
+- **A run:** `settle([...])` from `@lmfaole/worker/scheduled` waits for every part and fails the run when one failed, so Vercel's
+  cron log shows it. `counted` counts the run's calls. Writes are idempotent (upserts keyed on the data, cursors in `state`), so a
+  run repeated or late does no harm.
+- **The database** is `database(schema)` from `@lmfaole/worker/db`: Postgres in Supabase, `?` placeholders, one schema per former
+  D1 database. SQL is Postgres (`EXCLUDED.`, `IS DISTINCT FROM`), never SQLite spelling. Small state is `stateStore(db)` on the
+  schema's `state` table. Migrations a job owns are in `apps/jobs/supabase/migrations/`; a schema more than one thing uses lives
+  in `packages/db`.
+- **Secrets** are env vars, named in `apps/jobs/.env.example` and its README, read through `src/env.ts` so a missing one fails the
+  run naming it.
 
 ## 5. Tests
 
 - `node --test`, with the test next to what it tests (`music.ts` and `music.test.ts`). No test framework, no mocking library.
 - **The logic is a pure function and the test calls it directly.** Reading an API's answer, mapping rows, deciding a layout: a function
   with its inputs passed in. A decision is tested, never nudged in the view.
-- **D1** is `migratedSqlite(migrations)` + `sqliteD1(db)` from `@lmfaole/worker/testing` (and re-exported by `@lmfaole/web/testing`): an
-  in-memory SQLite with the real migration files applied, so a query that does not match the schema fails in the test.
+- **The database** is `migratedSqlite(migrations)` + `fakeDatabase(db)` from `@lmfaole/worker/testing` (and re-exported by
+  `@lmfaole/web/testing`): an in-memory SQLite with the real migration files applied, translating the Postgres spelling a job
+  writes, so a query that does not match the schema fails in the test.
 - **fetch** is `fakeFetch([[test, answer], …])`: a call no route matches fails the test, and `calls` is what was asked for.
 - **Security headers** are `testHeadersFile(new URL('../public/_headers', …), '/<base>/*')`.
 - The shared conventions have their own tests: `scripts/conventions.test.ts` (every workspace), `packages/web/src/apps.test.ts` (every
@@ -125,7 +124,7 @@ and before a push, at the root:
 npm run check                       # lint, typecheck, every test, the design system's skills
 ```
 
-A change in `packages/web` or `packages/worker` also runs the checks of every app or Worker that uses it. A change that touches
+A change in `packages/web` or `packages/worker` also runs the checks of every app or job that uses it. A change that touches
 Cloudflare resources also runs `npm run cf:audit`. Anything a reader sees also runs **designsystem-review**. Then **lmfaole-review**.
 
 ## 8. Git

@@ -1,6 +1,6 @@
 // Where the media pages' content (https://lmfaole.party/medier/) comes from and when it is fetched: the one list the `/kilder` page is written from.
 // A service is named once per app that uses it, because what it gives differs from app to app. The schedules are the scheduler's
-// (`workers/scheduler/src/jobs.ts`): `workers/activity` every third hour, `workers/likes-sync` on Mondays.
+// (`apps/jobs/vercel.json`): the activity job every third hour, likes-sync on Mondays.
 import { everyThreeHours, weekly, type Schedule } from './next-sync.ts'
 
 /** `api`: fetched from the service's own API; `register`: a public register that says what each thing is. */

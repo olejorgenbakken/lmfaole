@@ -1,5 +1,5 @@
 /**
- * When a source is next fetched, from the scheduler's crons (`workers/scheduler/src/jobs.ts`), which are in UTC; shown in Norwegian time.
+ * When a source is next fetched, from the jobs' crons (`apps/jobs/vercel.json`), which are in UTC; shown in Norwegian time.
  * Pure, so the page can run it in the browser with the reader's clock.
  */
 

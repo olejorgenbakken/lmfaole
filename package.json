@@ -2,11 +2,10 @@
   "name": "lmfaole",
   "private": true,
   "type": "module",
-  "description": "lmfaole's apps, workers and design system in one repository, all on Cloudflare",
+  "description": "lmfaole's apps, jobs and design system in one repository, moving from Cloudflare to Vercel and Supabase",
   "workspaces": [
     "packages/*",
-    "apps/*",
-    "workers/*"
+    "apps/*"
   ],
   "engines": {
     "node": ">=24"

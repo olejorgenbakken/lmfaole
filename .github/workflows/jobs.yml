@@ -1,0 +1,39 @@
+name: jobs
+
+# The scheduled jobs (`apps/jobs`, Vercel Cron functions writing Supabase): tested, type-checked and linted on every push that touches
+# them or the package they share. Deploying is Vercel's git integration on the jobs project (its root directory is apps/jobs), not a
+# step here; the cron schedules are in apps/jobs/vercel.json.
+on:
+  push:
+    paths: [apps/jobs/**, packages/worker/**, tsconfig.base.json, oxlintrc.json, package-lock.json, .github/workflows/jobs.yml]
+  pull_request:
+    paths: [apps/jobs/**, packages/worker/**, tsconfig.base.json, oxlintrc.json, package-lock.json, .github/workflows/jobs.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: jobs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: apps/jobs
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      - run: npm test
+      - run: npm run typecheck
+      - run: npx oxlint -c oxlintrc.json --type-aware apps/jobs packages/worker
+        working-directory: .

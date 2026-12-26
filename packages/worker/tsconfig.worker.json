@@ -1,4 +1,5 @@
 {
+  // Deprecated with the Workers: a job extends tsconfig.jobs.json. Kept while this package's own tsconfig and any app still name it.
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "./tsconfig.base.json",
   "compilerOptions": {

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // A Vercel function's tsconfig (apps/jobs): Node's types and module resolution, the shared strictness, and every place its code lives
+  // (api/ is Vercel's entry points, src/ the work, scripts/ what is run by hand).
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024", "dom"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"]
+  },
+  "include": ["${configDir}/api", "${configDir}/src", "${configDir}/scripts"]
+}

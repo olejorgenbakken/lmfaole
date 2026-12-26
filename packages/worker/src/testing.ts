@@ -1,10 +1,11 @@
-/** Stand-ins for the tests (`node --test`), never for a Worker: they read files and use `node:sqlite`. D1 as SQLite in memory made from the real
- *  migrations, and fetch answering from a table of addresses. */
+/** Stand-ins for the tests (`node --test`), never for a job: they read files and use `node:sqlite`. The database as SQLite in memory made
+ *  from the real migrations, and fetch answering from a table of addresses. The jobs write Postgres; the fake translates the few places
+ *  Postgres and SQLite spell the same thing differently (`sqliteSql`), so a test runs the statement the job sends, not a copy of it. */
 
 import { readdirSync, readFileSync } from "node:fs"
 import { DatabaseSync, type SQLInputValue } from "node:sqlite"
 
-import type { Row } from "./d1.ts"
+import type { Row } from "./db.ts"
 import type { Fetch } from "./fetch.ts"
 
 /** An in-memory SQLite with every migration (`*.sql`) in `migrations` applied in order (none with `migrated` false: the database before the migration). */
@@ -14,7 +15,7 @@ export function migratedSqlite(migrations: URL, migrated = true): DatabaseSync {
   return db
 }
 
-/** What D1 answers for each statement of a batch: the rows it read, and the rows it wrote (changed rows, here; D1 counts index writes too). */
+/** What a batch answers for each statement: the rows it read, and the rows it wrote (changed rows, here and in Postgres). */
 export interface BatchResult {
   results: Row[]
   meta: { rows_written: number }
@@ -27,20 +28,35 @@ export interface SqliteStatement {
   run(): Promise<{ changes: number | bigint; lastInsertRowid: number | bigint }>
 }
 
-/** D1's binding over a SQLite: a `Database` of `@lmfaole/worker/d1` and of `@lmfaole/web/d1`. */
+/** The database over a SQLite: a `Database` of `@lmfaole/worker/db` (and, until the apps move, of `@lmfaole/web/d1`). */
 export interface SqliteD1 {
   prepare(sql: string): SqliteStatement
   /** Like D1: in order, all or nothing. */
   batch(statements: SqliteStatement[]): Promise<BatchResult[]>
 }
 
-/** A bound value as SQLite takes it; D1 refuses anything else too. */
+/** A bound value as SQLite takes it; Postgres refuses anything else too. */
 function sqlValue(value: unknown): SQLInputValue {
   if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "bigint" || value instanceof Uint8Array) return value
-  throw new TypeError(`not a value D1 binds: ${String(value)}`)
+  throw new TypeError(`not a value the database binds: ${String(value)}`)
 }
 
-export function sqliteD1(db: DatabaseSync): SqliteD1 {
+/**
+ * The Postgres a job writes, as the SQLite of a test says it. Only spelling: `EXCLUDED`, `IS DISTINCT FROM`, a cast, the JSON array a
+ * `NOT IN` reads, and the year of an epoch. Anything beyond spelling belongs in the job's SQL as Postgres, and a test that needs it
+ * needs a real Postgres, not a bigger translation here.
+ */
+export function sqliteSql(sql: string): string {
+  return sql
+    .replaceAll("EXCLUDED.", "excluded.")
+    .replaceAll("IS NOT DISTINCT FROM", "IS")
+    .replaceAll("IS DISTINCT FROM", "IS NOT")
+    .replaceAll("jsonb_array_elements_text(?::jsonb)", "json_each(?)")
+    .replaceAll(/to_char\(to_timestamp\((\w+)\)(?:, 'YYYY')?\)/gu, "strftime('%Y', $1, 'unixepoch')")
+    .replaceAll(/\?::\w+/gu, "?")
+}
+
+export function fakeDatabase(db: DatabaseSync): SqliteD1 {
   const sources = new WeakMap<SqliteStatement, { sql: string; params: SQLInputValue[] }>()
   const statement = (sql: string, params: SQLInputValue[] = []): SqliteStatement => {
     const s: SqliteStatement = {
@@ -61,7 +77,7 @@ export function sqliteD1(db: DatabaseSync): SqliteD1 {
     return { results: [], meta: { rows_written: Number(prepared.run(...params).changes) } }
   }
   return {
-    prepare: (sql) => statement(sql),
+    prepare: (sql) => statement(sqliteSql(sql)),
     batch: async (statements) => {
       db.exec("BEGIN")
       try {
@@ -107,3 +123,6 @@ export function fakeFetch(routes: [(call: Call) => boolean, (call: Call) => unkn
   }
   return { fetch, calls }
 }
+
+/** Deprecated: the D1 name, kept while `packages/web` hands the stand-in on to the apps; new code says `fakeDatabase`. */
+export const sqliteD1 = fakeDatabase

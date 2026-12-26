@@ -1,3 +1,5 @@
+// Kept for the tests: `apps/jobs`' vercel.json schedules are checked against the times they must fire at with `matches`, since Vercel
+// itself only reads the expression. The scheduler Worker that ran jobs by it is gone.
 // Whether a cron expression (minute hour day-of-month month day-of-week, in UTC) matches a time. Fields take `*`, `*/n`, `a`, `a-b`, `a-b/n`
 // and lists of those; Sunday is 0 or 7.
 

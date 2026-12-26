@@ -1,0 +1,24 @@
+{
+  "name": "@lmfaole/jobs",
+  "private": true,
+  "type": "module",
+  "description": "The scheduled jobs on Vercel Cron: activity (ListenBrainz, Last.fm, Steam, RetroAchievements, Trakt, Letterboxd into Supabase), catalog (public GitHub into site) and likes-sync (Spotify likes loved on Last.fm)",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --noEmit",
+    "auth": "node scripts/likes-auth.ts",
+    "backfill:likes": "node scripts/likes-backfill.ts",
+    "backfill:activity": "node scripts/activity-backfill.ts",
+    "undated": "node scripts/activity-undated.ts"
+  },
+  "dependencies": {
+    "@lmfaole/worker": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "typescript": "~7.0.2"
+  }
+}

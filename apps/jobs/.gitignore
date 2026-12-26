@@ -1,0 +1,3 @@
+.sync.env
+.env*.local
+.vercel/

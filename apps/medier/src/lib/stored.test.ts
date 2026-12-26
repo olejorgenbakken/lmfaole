@@ -6,8 +6,8 @@ import { migratedSqlite, sqliteD1 as d1 } from '@lmfaole/web/testing'
 
 import { LIMITS, storedListens, storedSessions, storedWatching, type Window } from './stored.ts'
 
-/** The activity Worker's own migrations, so the queries are tried against the tables as they are. */
-const MIGRATIONS = new URL('../../../../workers/activity/migrations/', import.meta.url)
+/** The activity job's D1 migrations, so the queries are tried against the tables as they are. */
+const MIGRATIONS = new URL('../../../jobs/src/activity/migrations/', import.meta.url)
 const database = (name: 'music' | 'watching' | 'gameplay', migrated = true) => migratedSqlite(new URL(`${name}/`, MIGRATIONS), migrated)
 
 const at = (iso: string): number => Date.parse(iso) / 1000
