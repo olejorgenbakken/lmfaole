@@ -9,17 +9,17 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro build && wrangler dev",
-    "deploy": "astro build && wrangler deploy",
+    "preview": "astro dev",
+    "deploy": "vercel deploy --prod",
     "test": "node --test",
     "typecheck": "tsc --noEmit",
     "skills": "designsystem-skills",
     "skills:check": "designsystem-skills --check"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.8",
     "@astrojs/mdx": "^8.1.6",
     "@astrojs/react": "^7.1.2",
+    "@astrojs/vercel": "12.0.2",
     "@lmfaole/designsystem": "*",
     "@lmfaole/web": "*",
     "@lmfaole/worker": "*",
@@ -27,8 +27,7 @@
     "astro": "^7.4.5",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "tailwindcss": "^4.3.5",
-    "wrangler": "^4.164.0"
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { cacheablePage, cacheablePaths, cacheableResponse, keptCacheControl, pageCacheControl } from './page-cache.ts'
+import { cacheablePage, cacheablePaths, cacheableResponse, pageCacheControl } from './page-cache.ts'
 
-test('the browser asks again each time, a shared cache and the edge keep the page for the ttl', () => {
+test('the browser asks again each time, the CDN keeps the page for the ttl', () => {
   assert.equal(pageCacheControl(300), 'public, max-age=0, s-maxage=300')
-  assert.equal(keptCacheControl(60), 'public, max-age=60')
 })
 
-test('only a GET of one of the paths is kept at the edge', () => {
+test('only a GET of one of the paths is kept by the CDN', () => {
   const cacheable = cacheablePaths(['/cv/', '/cv/api/cv.json'])
   assert.ok(cacheable('GET', '/cv/'))
   assert.ok(cacheable('GET', '/cv/api/cv.json'))

@@ -1,3 +1,3 @@
-import { testHeadersFile } from '@lmfaole/web/testing'
+import { testVercelHeaders } from '@lmfaole/web/testing'
 
-testHeadersFile(new URL('../public/_headers', import.meta.url), '/festivaler/*')
+testVercelHeaders(new URL('../vercel.json', import.meta.url), '/festivaler/(.*)')

@@ -1,5 +1,5 @@
 // The design system's catalogue and stories, read at build time in Node and given to the pages as three virtual modules, because the
-// pages are prerendered where there is no file system and no TypeScript (the Worker's runtime):
+// pages are prerendered where there is no file system and no TypeScript (the function's runtime):
 //
 // - `virtual:catalogue`: the data. Every component's props and named types, every story file's comments and code, and the pages
 //   (`lib/catalogue.ts`), in Storybook's order.
@@ -12,7 +12,7 @@
 // the app needs no Storybook.
 //
 // In dev, the dependency scan cannot see through a virtual module, so the packages the stories and components import would be found only
-// when a page asks for them, and bundled again while it is drawn: the Worker's runtime then holds two copies of React, and every hook throws
+// when a page asks for them, and bundled again while it is drawn: the function's runtime then holds two copies of React, and every hook throws
 // («Invalid hook call»). So the server's environments are given that list up front (`serverDependencies`), computed from the sources.
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'

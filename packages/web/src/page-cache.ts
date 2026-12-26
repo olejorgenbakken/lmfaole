@@ -1,18 +1,16 @@
 /**
- * The edge's copy of a page (`pageCache` in `middleware.ts`): a page that is the same for every visitor (no cookie is read) is kept in the Worker's
- * cache (`caches.default`) for a while, so the next visitor gets it without D1 or a source being asked. Only an answer that went well. Pure.
+ * The CDN's copy of a page (`pageCache` in `middleware.ts`): a page that is the same for every visitor (no cookie is read) says
+ * `s-maxage`, so Vercel's CDN keeps it for a while and the next visitor gets it without the function or Supabase being asked. Only an
+ * answer that went well. Pure.
  */
 
-/** For how many seconds a page is kept at the edge, unless the app says otherwise: a few minutes. */
+/** For how many seconds a page is kept by the CDN, unless the app says otherwise: a few minutes. */
 export const PAGE_TTL = 300
 
-/** What a page tells the browser and any cache in between: a shared cache may keep it for `ttl`, the browser asks again each time. */
+/** What a page tells the browser and the CDN: the CDN may keep it for `ttl`, the browser asks again each time. */
 export const pageCacheControl = (ttl: number): string => `public, max-age=0, s-maxage=${ttl}`
 
-/** What the edge's own copy is kept under: the Workers cache keeps an answer for its `max-age`. */
-export const keptCacheControl = (ttl: number): string => `public, max-age=${ttl}`
-
-/** Whether a request may be answered from (and its answer kept in) the edge's copy. */
+/** Whether a request's answer may be kept by the CDN. */
 export type Cacheable = (method: string, pathname: string) => boolean
 
 /** A GET of one of these paths, nothing else (the rest is built, moved or a 404). */
@@ -27,6 +25,6 @@ export function cacheableResponse(status: number, headers: Headers): boolean {
   return !/\b(no-store|private)\b/i.test(headers.get('Cache-Control') ?? '')
 }
 
-/** As `cacheableResponse`, and HTML: a page, never an API's JSON or a file drawn by the Worker. */
+/** As `cacheableResponse`, and HTML: a page, never an API's JSON or a file drawn by the function. */
 export const cacheablePage = (status: number, headers: Headers): boolean =>
   cacheableResponse(status, headers) && (headers.get('Content-Type') ?? '').includes('text/html')

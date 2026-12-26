@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { headersFile, headersFileRules, SECURITY_HEADERS, secure } from './headers.ts'
+import { headersFile, headersFileRules, SECURITY_HEADERS, secure, vercelHeaders } from './headers.ts'
 
 test('a header the answer already has is kept', () => {
   const headers = new Headers({ 'Referrer-Policy': 'no-referrer' })
@@ -14,6 +14,12 @@ test('an app may give its own headers', () => {
   const headers = new Headers()
   secure(headers, { 'X-Frame-Options': 'SAMEORIGIN' })
   assert.deepEqual([...headers], [['x-frame-options', 'SAMEORIGIN']])
+})
+
+test('the vercel.json entry gives its source the security headers, key by key', () => {
+  const entry = vercelHeaders('/design/(.*)')
+  assert.equal(entry.source, '/design/(.*)')
+  assert.deepEqual(Object.fromEntries(entry.headers.map(({ key, value }) => [key, value])), SECURITY_HEADERS)
 })
 
 test('a written _headers file is read back as the security headers, for its pattern only', () => {

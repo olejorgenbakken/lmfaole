@@ -1,11 +1,11 @@
 /**
- * The Astro config of an app on lmfaole.party: server-rendered on Cloudflare Workers (pages may still be prerendered), React for the design system's
- * components, Tailwind for its classes, no sessions (there is no login, so no KV namespace to be made in the account). The origin is shared by every app,
- * each under its own `base`; the Worker's routes in its `wrangler.jsonc` say the same.
+ * The Astro config of an app on lmfaole.party: server-rendered on Vercel (pages may still be prerendered), React for the design system's
+ * components, Tailwind for its classes, no sessions (there is no login) and no Vercel analytics (nothing is measured that the owner did
+ * not ask for). The origin is shared by every app, each under its own `base`; the app's `vercel.json` says the same for its headers.
  */
 
-import cloudflare from '@astrojs/cloudflare'
 import react from '@astrojs/react'
+import vercel from '@astrojs/vercel'
 import tailwindcss from '@tailwindcss/vite'
 import type { AstroUserConfig } from 'astro'
 import { defineConfig } from 'astro/config'
@@ -15,7 +15,10 @@ export const SITE = 'https://lmfaole.party'
 export interface AppOptions {
   /** The app's path on the origin (`/cv`); none for the origin's root (forside). */
   base?: string
-  /** `compile`: pictures of prerendered pages made smaller with sharp at build time; `passthrough` (the default): none are changed. */
+  /**
+   * `compile`: pictures of prerendered pages made smaller with sharp at build time; `passthrough` (the default): none are changed.
+   * Neither is Vercel's image optimisation, which would put a second address and a bill between a picture and its reader.
+   */
   imageService?: 'passthrough' | 'compile'
   /** `always` by default: every page is a directory. */
   trailingSlash?: 'always' | 'never'
@@ -32,7 +35,8 @@ export function appConfig({ base, imageService = 'passthrough', trailingSlash = 
     site: SITE,
     ...(base === undefined ? {} : { base }),
     output: 'server',
-    adapter: cloudflare({ imageService }),
+    // The adapter's image service is off either way; `imageService` above is Astro's own, at build time.
+    adapter: vercel({ webAnalytics: { enabled: false }, imageService: false }),
     session: false,
     ...(build === undefined ? {} : { build }),
     trailingSlash,
@@ -41,5 +45,6 @@ export function appConfig({ base, imageService = 'passthrough', trailingSlash = 
     markdown: { syntaxHighlight: false },
     integrations: [react(), ...integrations],
     vite: { plugins: [tailwindcss()] },
+    image: { service: { entrypoint: imageService === 'compile' ? 'astro/assets/services/sharp' : 'astro/assets/services/noop' } },
   })
 }

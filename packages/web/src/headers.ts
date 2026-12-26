@@ -1,7 +1,7 @@
 /**
- * The security headers of every answer of an app: the Worker's (`secured` in `middleware.ts`) and the built files' (the app's `public/_headers`, which
- * must say the same: `testHeadersFile` in `testing.ts`). Nothing is loaded from another site, so everything is `'self'`; inline scripts and styles are
- * Astro's islands and hydration. Pure.
+ * The security headers of every answer of an app: the function's (`secured` in `middleware.ts`) and the built files' (the app's
+ * `vercel.json`, which must say the same: `testVercelHeaders` in `testing.ts`; an app not yet moved says it in `public/_headers`).
+ * Nothing is loaded from another site, so everything is `'self'`; inline scripts and styles are Astro's islands and hydration. Pure.
  */
 
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
@@ -18,7 +18,12 @@ export function secure(headers: Headers, rules: Readonly<Record<string, string>>
   for (const [name, value] of Object.entries(rules)) if (!headers.has(name)) headers.set(name, value)
 }
 
-/** The headers of one path pattern in a `_headers` file. */
+/** The `vercel.json` headers entry that gives the built files under `source` (`/design/(.*)`) the security headers. */
+export function vercelHeaders(source: string): { source: string; headers: { key: string; value: string }[] } {
+  return { source, headers: Object.entries(SECURITY_HEADERS).map(([key, value]) => ({ key, value })) }
+}
+
+/** The headers of one path pattern in a `_headers` file (an app not yet moved to Vercel). */
 export function headersFileRules(text: string, pattern: string): Record<string, string> {
   const rules: Record<string, string> = {}
   let inside = false

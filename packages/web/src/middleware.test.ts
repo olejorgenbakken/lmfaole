@@ -1,19 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { type Context, type Edge, type Next, pageCache, type PageCacheOptions, secured, withHeaders } from './middleware.ts'
+import { type Context, type Next, pageCache, type PageCacheOptions, secured, withHeaders } from './middleware.ts'
 import { cacheablePage, cacheablePaths } from './page-cache.ts'
-
-/** The Workers cache over a map, and the promises it was handed to finish. */
-function fakeEdge(): Edge & { kept: Map<string, Response>; pending: Promise<unknown>[] } {
-  const kept = new Map<string, Response>()
-  const pending: Promise<unknown>[] = []
-  const cache = {
-    match: async (key: Request) => kept.get(key.url)?.clone(),
-    put: async (key: Request, response: Response) => void kept.set(key.url, response),
-  }
-  return { cache, waitUntil: (promise) => void pending.push(promise), kept, pending }
-}
 
 const context = (url: string, method = 'GET', isPrerendered = false): Context => ({
   url: new URL(url),
@@ -36,38 +25,25 @@ function drawing(init: ResponseInit = HTML): Next & { drawn: number } {
   return next
 }
 
-const cached = (edge: Edge | null, options: Partial<PageCacheOptions> = {}) => pageCache({ cacheable: cacheablePaths(['/app/']), edge: () => edge, ...options })
+const cached = (options: Partial<PageCacheOptions> = {}) => pageCache({ cacheable: cacheablePaths(['/app/']), ...options })
 
-test('a page drawn once is kept at the edge and the next visitor gets the copy, one for every query', async () => {
-  const edge = fakeEdge()
-  const answer = cached(edge)
+test('a cacheable page is marked for the CDN (s-maxage), so the next visitor is answered there, not by the function', async () => {
+  const answer = cached()
   const next = drawing()
   const first = await answer(context('https://lmfaole.party/app/'), next)
   assert.equal(first.headers.get('Cache-Control'), 'public, max-age=0, s-maxage=300')
   assert.equal(await first.text(), 'page 1')
-  await Promise.all(edge.pending)
-  assert.equal(edge.kept.get('https://lmfaole.party/app/')?.headers.get('Cache-Control'), 'public, max-age=300')
-  const second = await answer(context('https://lmfaole.party/app/?x=1'), next)
-  assert.equal(await second.text(), 'page 1')
-  assert.equal(second.headers.get('Cache-Control'), 'public, max-age=0, s-maxage=300')
-  assert.equal(next.drawn, 1)
 })
 
-test('by query, with a marker and its own ttl', async () => {
-  const edge = fakeEdge()
-  const answer = cached(edge, { byQuery: true, marker: 'X-Cache', ttl: 60 })
-  const next = drawing()
-  const first = await answer(context('https://lmfaole.party/app/?a=1'), next)
+test('with a marker and its own ttl: drawn here is a miss, a hit never reaches the function', async () => {
+  const answer = cached({ byQuery: true, marker: 'X-Cache', ttl: 60 })
+  const first = await answer(context('https://lmfaole.party/app/?a=1'), drawing())
   assert.equal(first.headers.get('X-Cache'), 'miss')
   assert.equal(first.headers.get('Cache-Control'), 'public, max-age=0, s-maxage=60')
-  await Promise.all(edge.pending)
-  assert.equal((await answer(context('https://lmfaole.party/app/?a=1'), next)).headers.get('X-Cache'), 'hit')
-  assert.equal(await (await answer(context('https://lmfaole.party/app/?a=2'), next)).text(), 'page 2')
 })
 
 test('what may not be kept is drawn anew and left as it is', async () => {
-  const edge = fakeEdge()
-  const answer = cached(edge)
+  const answer = cached()
   for (const [url, method] of [
     ['https://lmfaole.party/app/x/', 'GET'],
     ['https://lmfaole.party/app/', 'HEAD'],
@@ -77,13 +53,10 @@ test('what may not be kept is drawn anew and left as it is', async () => {
   }
   const failed = await answer(context('https://lmfaole.party/app/'), drawing({ status: 500 }))
   assert.equal(failed.headers.get('Cache-Control'), null)
-  assert.equal(edge.kept.size, 0)
-  // Without the edge (astro dev), the page is not marked either.
-  assert.equal((await cached(null)(context('https://lmfaole.party/app/'), drawing())).headers.get('Cache-Control'), null)
 })
 
 test('every page says it may be kept, and the rest says `uncached` where it says nothing of its own', async () => {
-  const answer = cached(null, { everyPage: true, keep: cacheablePage, uncached: 'no-cache' })
+  const answer = cached({ everyPage: true, keep: cacheablePage, uncached: 'no-cache' })
   assert.equal((await answer(context('https://lmfaole.party/app/x/'), drawing())).headers.get('Cache-Control'), 'public, max-age=0, s-maxage=300')
   assert.equal(
     (await answer(context('https://lmfaole.party/app/'), drawing({ headers: { 'Content-Type': 'application/json' } }))).headers.get('Cache-Control'),
@@ -95,7 +68,7 @@ test('every page says it may be kept, and the rest says `uncached` where it says
   )
 })
 
-test('every answer of the Worker gets the security headers; a prerendered page is left alone', async () => {
+test('every answer of the function gets the security headers; a prerendered page is left alone', async () => {
   const middleware = secured(async (_context, next) => next())
   const answered = await middleware(context('https://lmfaole.party/app/'), drawing())
   assert.equal(answered.headers.get('X-Frame-Options'), 'DENY')

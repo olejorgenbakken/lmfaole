@@ -10,13 +10,14 @@ import { field, list } from './json.ts'
 
 const names = (integrations: unknown): unknown[] => list(integrations).map((integration) => field(integration, 'name'))
 
-test('an app is server-rendered on Cloudflare at the shared origin, with React and Tailwind, no sessions and no Shiki', () => {
+test('an app is server-rendered on Vercel at the shared origin, with React and Tailwind, no sessions and no Shiki', () => {
   const config = appConfig({ base: '/cv' })
   assert.equal(SITE, 'https://lmfaole.party')
   assert.equal(config.site, SITE)
   assert.equal(config.base, '/cv')
   assert.equal(config.output, 'server')
-  assert.equal(config.adapter?.name, '@astrojs/cloudflare')
+  assert.equal(config.adapter?.name, '@astrojs/vercel')
+  assert.equal(field(field(config.image, 'service'), 'entrypoint'), 'astro/assets/services/noop')
   assert.equal(config.session, false)
   assert.deepEqual(config.markdown, { syntaxHighlight: false })
   assert.deepEqual(names(config.integrations), ['@astrojs/react'])

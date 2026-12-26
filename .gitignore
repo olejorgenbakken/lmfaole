@@ -3,6 +3,10 @@ node_modules/
 .idea/
 .wrangler/
 .dev.vars
+.vercel/
+.env
+.env.*
+!.env.example
 *.tsbuildinfo
 *.log
 

@@ -5,11 +5,11 @@ lmfaole's apps, workers and design system in one repository. Apps run on Cloudfl
 | Path | What | Address |
 | --- | --- | --- |
 | `packages/designsystem` | The design system: theme, building blocks, components (React 19, Tailwind 4, shipped as source), and Storybook as the workbench the components are built and tested in, run locally | – |
-| `packages/web` | What every Astro app shares (`@lmfaole/web`): Astro config, security headers, edge page cache, D1 reading, document, 404, tsconfig | – |
+| `packages/web` | What every Astro app shares (`@lmfaole/web`): Astro config, security headers, CDN page cache, Supabase reading, document, 404, tsconfig | – |
 | `packages/worker` | What every Worker shares (`@lmfaole/worker`): the conventions of a `wrangler.jsonc`, the D1 types, fetch, the cron's helpers, the strict tsconfig, the D1 stand-in for tests | – |
 | `apps/cv` | The CV, from a checked-in snapshot (Astro on Workers, the Worker `work`) | lmfaole.party/cv |
-| `apps/design` | The design system's documentation: its guides, its tokens and a page for every component, built from the design system itself (Astro on Workers) | lmfaole.party/design |
-| `apps/festivaler` | Natur- og utendørsfestivaler i Norge i 2027, med datoer og priser fra Supabase (Astro on Workers) | lmfaole.party/festivaler |
+| `apps/design` | The design system's documentation: its guides, its tokens and a page for every component, built from the design system itself (Astro on Vercel) | lmfaole.party/design |
+| `apps/festivaler` | Natur- og utendørsfestivaler i Norge i 2027, med datoer og priser fra Supabase (Astro on Vercel) | lmfaole.party/festivaler |
 | `apps/forside` | The front page and `/kilder` (Astro on Workers) | lmfaole.party |
 | `apps/inventory` | Privat oversikt over kontoer, abonnementer, spill og strømmetjenester (React på Vercel, data og innlogging i Supabase; ikke flyttet over ennå, se appens README) | lmfaole.party/inventory |
 | `apps/jobb` | What I did on GitHub: the pull requests and issues I opened, a year at a time, each linking out to GitHub (Astro on Workers, D1 `site`) | lmfaole.party/jobb |
