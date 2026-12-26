@@ -158,3 +158,13 @@ PowerPoint-lenkene 404-siden (HTML-lenka virker, den lages av serveren) — det 
 Med variablene satt (`.env.local`, gitignorert) omdirigerer de til Storage som i produksjon.
 
 Deploy skjer fra Vercel-prosjektet for appen (root directory `apps/presentasjoner`) ved push til `main`, når cutover over er gjort.
+
+## Vercel Blob (alternativ til Supabase Storage)
+
+Nedlastingene (`.pdf`/`.pptx`) kan ligge i Vercel Blob i stedet for Supabase Storage-bøtta, for å avlaste Supabase
+free tier. Økonomisk: Blob Hobby inkluderer 1 GB lagring og 10 GB båndbredde/mnd uten ekstra kostnad; filene her er
+~7 MB til sammen. Oppsett når det tas i bruk: opprett en Blob-store i Vercel-prosjektet `lmfaole-presentasjoner`
+(Storage → Create → Blob, private), last opp med `put('<mappe>/<filnavn>', file, { access: 'private' })` fra
+`@vercel/blob` (token `BLOB_READ_WRITE_TOKEN` settes automatisk i prosjektets env), og la `src/lib/storage.ts`
+omdirigere til en signert Blob-URL i stedet for Supabase. Inntil da er Supabase-bøtta den aktive kilden; ikke slett den
+før Blob er verifisert med en ekte nedlasting.

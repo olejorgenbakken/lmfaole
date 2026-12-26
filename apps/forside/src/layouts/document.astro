@@ -2,6 +2,7 @@
 // The site's pages in the shared document (`@lmfaole/web/document.astro`), with what the front page's are: the profile picture as the link preview,
 // the phone's home-screen icon, and an address given as a path under https://lmfaole.party/.
 import Document from '@lmfaole/web/document.astro'
+import SpeedInsights from '@vercel/speed-insights/astro'
 
 import { PROFILE } from '../lib/profile'
 
@@ -19,4 +20,5 @@ const url = path === undefined ? undefined : new URL(path.replace(/^\//, ''), PR
 
 <Document title={title} description={description} url={url} image={{ file: 'profilbilde.jpg', width: 460, height: 460 }} appleTouchIcon jsonLd={jsonLd}>
   <slot />
+  <SpeedInsights />
 </Document>

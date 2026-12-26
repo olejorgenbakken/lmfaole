@@ -4,6 +4,7 @@ import { PageHeader } from '@lmfaole/designsystem/components/page-header'
 import { ConnectionBanner } from '@lmfaole/designsystem/components/connection-banner'
 import { brandAttributes } from '@lmfaole/designsystem/lib/brand'
 import { transitionAttributes } from '@lmfaole/designsystem/lib/motion'
+import SpeedInsights from '@vercel/speed-insights/astro'
 import { WebAnalytics } from '@lmfaole/designsystem/components/web-analytics'
 
 import { beaconToken } from '../lib/settings'
@@ -45,6 +46,7 @@ const beacon = Astro.isPrerendered ? '' : beaconToken()
     listenForHaptics()
   </script>
   <WebAnalytics token={beacon} />
+  <SpeedInsights />
   <script is:inline define:vars={{ base }}>
     // The service worker makes the app open without a network (`public/sw.js`); a browser without one, or one that refuses it, simply has the site as before. Its scope is the site's base
     // (`/medier/`), never the origin's root, which is the other apps'.

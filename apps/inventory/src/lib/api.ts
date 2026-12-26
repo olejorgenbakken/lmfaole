@@ -105,7 +105,17 @@ export function subscribeToAuthState(onSession: (session: AuthSession | null) =>
   return getSupabase().auth.onAuthStateChange((_event, session) => onSession(session))
 }
 
-export function requestSignInLink(email: string, redirectTo: string) {
+export async function requestSignInLink(email: string, redirectTo: string) {
+  // BotID (basic) in front of the magic link: /api/verify-bot is a Vercel function in this project. Fail open —
+  // a missing/blocked check must never lock the owner out; only an explicit bot verdict stops the request.
+  try {
+    const { initBotId } = await import('botid/client/core')
+    initBotId({ protect: [{ path: '/api/verify-bot', method: 'POST' }] })
+    const check = await fetch('/api/verify-bot', { method: 'POST' })
+    if (check.status === 403) return { data: null, error: new Error('Bot-sjekken stoppet forespørselen.') }
+  } catch {
+    // Continue to Supabase.
+  }
   return getSupabase().auth.signInWithOtp({
     email,
     options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
