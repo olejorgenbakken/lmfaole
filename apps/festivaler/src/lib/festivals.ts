@@ -73,7 +73,7 @@ export function isFestival(value: unknown): value is Festival {
     typeof value.checked_at === 'string',
   ]
 
-  return validFields.every((valid) => valid)
+  return validFields.every(Boolean)
 }
 
 const dateFormatter = new Intl.DateTimeFormat('nb-NO', {
