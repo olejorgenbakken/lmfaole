@@ -12,6 +12,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/inventory/privacy",
+      "destination": "/privacy.html"
+    },
+    {
       "source": "/inventory/unntak",
       "destination": "/index.html"
     },
