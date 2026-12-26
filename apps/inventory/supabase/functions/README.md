@@ -34,3 +34,30 @@ Deployed only (not in git — baseline debt, see `../BASELINE.md`):
    `google_sync_state` calendar row `status='idle'` with fresh
    `last_incremental_at` and a `sync_token`, and rows in
    `external_event_inbox` with `provider='google_calendar'`.
+
+## Gmail enqueue cadence (quota/timeout guard)
+
+Do **not** enqueue gmail every 15 minutes while a full import is running:
+each job can page for a long time, and overlapping jobs burn Gmail quota
+and time out. Enqueue **hourly**, and only when no gmail job is already
+queued or running:
+
+```sql
+select cron.schedule('enqueue-gmail-hourly', '7 * * * *', $$
+  insert into app_private.sync_jobs
+    (source_key, entity_type, operation, payload, idempotency_key, scheduled_at)
+  select 'gmail', 'source', 'sync', '{"trigger":"cron"}',
+         'gmail:' || to_char(now() at time zone 'Europe/Oslo', 'YYYY-MM-DD-HH24'),
+         now()
+  where not exists (
+    select 1 from app_private.sync_jobs
+    where source_key = 'gmail' and status in ('queued', 'running')
+  )
+  on conflict (idempotency_key) do nothing;
+$$);
+-- and remove the 15-minute job if it exists:
+-- select cron.unschedule('enqueue-gmail');
+```
+
+Calendar stays at 15 minutes: incremental sync-token calls are cheap and
+the function is idempotent per event.
