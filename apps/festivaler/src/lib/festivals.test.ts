@@ -33,7 +33,7 @@ test('formats a festival date range without timezone drift', () => {
 })
 
 test('formats a price range in Norwegian kroner', () => {
-  assert.equal(festivalPriceLabel(sample).replace(/\s/gu, ''), '3260–3460kr')
+  assert.equal(festivalPriceLabel(sample).replaceAll(/\s/gu, ''), '3260–3460kr')
 })
 
 test('marks reported prices as unverified', () => {

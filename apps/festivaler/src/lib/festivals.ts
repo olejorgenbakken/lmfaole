@@ -34,36 +34,57 @@ function isNullableNumber(value: unknown): boolean {
   return value === null || typeof value === 'number'
 }
 
+function isDateStatus(value: unknown): value is Festival['date_status'] {
+  return value === 'confirmed' || value === 'reported' || value === 'not_announced'
+}
+
+function isTicketStatus(value: unknown): value is Festival['ticket_status'] {
+  return (
+    value === 'on_sale' ||
+    value === 'sold_out' ||
+    value === 'coming_soon' ||
+    value === 'unknown'
+  )
+}
+
+function isPriceStatus(value: unknown): value is Festival['price_status'] {
+  return (
+    value === 'verified' ||
+    value === 'reported' ||
+    value === 'not_announced' ||
+    value === 'unknown' ||
+    value === 'free'
+  )
+}
+
 export function isFestival(value: unknown): value is Festival {
   if (!isRecord(value)) return false
 
-  return (
-    typeof value.slug === 'string' &&
-    typeof value.name === 'string' &&
-    typeof value.description === 'string' &&
-    typeof value.location === 'string' &&
-    typeof value.region === 'string' &&
-    typeof value.setting === 'string' &&
-    isNullableString(value.website_url) &&
-    typeof value.festival_source_url === 'string' &&
-    value.year === 2027 &&
-    isNullableString(value.start_date) &&
-    isNullableString(value.end_date) &&
-    (value.date_status === 'confirmed' || value.date_status === 'reported' || value.date_status === 'not_announced') &&
-    isNullableString(value.ticket_url) &&
-    (value.ticket_status === 'on_sale' || value.ticket_status === 'sold_out' || value.ticket_status === 'coming_soon' || value.ticket_status === 'unknown') &&
-    isNullableNumber(value.price_min_nok) &&
-    isNullableNumber(value.price_max_nok) &&
-    (value.price_status === 'verified' ||
-      value.price_status === 'reported' ||
-      value.price_status === 'not_announced' ||
-      value.price_status === 'unknown' ||
-      value.price_status === 'free') &&
-    isNullableString(value.price_note) &&
-    typeof value.edition_source_url === 'string' &&
-    isNullableString(value.price_source_url) &&
-    typeof value.checked_at === 'string'
-  )
+  const validFields = [
+    typeof value.slug === 'string',
+    typeof value.name === 'string',
+    typeof value.description === 'string',
+    typeof value.location === 'string',
+    typeof value.region === 'string',
+    typeof value.setting === 'string',
+    isNullableString(value.website_url),
+    typeof value.festival_source_url === 'string',
+    value.year === 2027,
+    isNullableString(value.start_date),
+    isNullableString(value.end_date),
+    isDateStatus(value.date_status),
+    isNullableString(value.ticket_url),
+    isTicketStatus(value.ticket_status),
+    isNullableNumber(value.price_min_nok),
+    isNullableNumber(value.price_max_nok),
+    isPriceStatus(value.price_status),
+    isNullableString(value.price_note),
+    typeof value.edition_source_url === 'string',
+    isNullableString(value.price_source_url),
+    typeof value.checked_at === 'string',
+  ]
+
+  return validFields.every((valid) => valid)
 }
 
 const dateFormatter = new Intl.DateTimeFormat('nb-NO', {
@@ -89,32 +110,41 @@ export function festivalDateLabel(festival: Festival): string {
   return `${start}–${dateFormatter.format(parseDate(festival.end_date))}`
 }
 
+function priceValueLabel(min: number | null, max: number | null): string | null {
+  if (min === null && max === null) return null
+  if (min !== null && max !== null) {
+    if (min === max) return `${priceFormatter.format(min)} kr`
+    return `${priceFormatter.format(min)}–${priceFormatter.format(max)} kr`
+  }
+  if (min !== null) return `Fra ${priceFormatter.format(min)} kr`
+  if (max !== null) return `Opptil ${priceFormatter.format(max)} kr`
+  return null
+}
+
 export function festivalPriceLabel(festival: Festival): string {
   if (festival.price_status === 'free') return 'Gratis'
 
-  const min = festival.price_min_nok
-  const max = festival.price_max_nok
-  if (min === null && max === null) {
+  const label = priceValueLabel(festival.price_min_nok, festival.price_max_nok)
+  if (label === null) {
     return festival.price_status === 'not_announced' ? 'Ikke publisert' : 'Ikke oppgitt'
   }
+  if (festival.price_status === 'reported') return `${label} (rapportert)`
 
-  let label = ''
-  if (min !== null && max !== null) {
-    label = min === max ? `${priceFormatter.format(min)} kr` : `${priceFormatter.format(min)}–${priceFormatter.format(max)} kr`
-  } else if (min !== null) {
-    label = `Fra ${priceFormatter.format(min)} kr`
-  } else if (max !== null) {
-    label = `Opptil ${priceFormatter.format(max)} kr`
-  }
-
-  return festival.price_status === 'reported' ? `${label} (rapportert)` : label
+  return label
 }
 
 export function matchesFestival(festival: Festival, query: string): boolean {
   const needle = query.trim().toLocaleLowerCase('nb-NO')
   if (needle === '') return true
 
-  const values = [festival.name, festival.description, festival.location, festival.region, festival.setting, festival.price_note ?? '']
+  const values = [
+    festival.name,
+    festival.description,
+    festival.location,
+    festival.region,
+    festival.setting,
+    festival.price_note ?? '',
+  ]
 
   return values.some((value) => value.toLocaleLowerCase('nb-NO').includes(needle))
 }
