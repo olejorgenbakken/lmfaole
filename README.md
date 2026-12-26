@@ -11,6 +11,7 @@ lmfaole's apps, workers and design system in one repository. Apps run on Cloudfl
 | `apps/design` | The design system's documentation: its guides, its tokens and a page for every component, built from the design system itself (Astro on Workers) | lmfaole.party/design |
 | `apps/festivaler` | Natur- og utendørsfestivaler i Norge i 2027, med datoer og priser fra Supabase (Astro on Workers) | lmfaole.party/festivaler |
 | `apps/forside` | The front page and `/kilder` (Astro on Workers) | lmfaole.party |
+| `apps/inventory` | Privat oversikt over kontoer, abonnementer, spill og strømmetjenester (React på Vercel, data og innlogging i Supabase; ikke flyttet over ennå, se appens README) | lmfaole.party/inventory |
 | `apps/jobb` | What I did on GitHub: the pull requests and issues I opened, a year at a time, each linking out to GitHub (Astro on Workers, D1 `site`) | lmfaole.party/jobb |
 | `apps/medier` | What I listen to, watch and play, in one stream that links out to each service (Astro on Workers, reads D1 only) | lmfaole.party/medier |
 | `apps/presentasjoner` | My talks, slide by slide with notes, and each as PDF from R2 (Astro on Workers; the content is `content/*/presentasjon.json`) | lmfaole.party/presentasjoner |
@@ -95,3 +96,23 @@ to `packages/worker` too. A push to `main` deploys what changed when the reposit
 token also needs D1 edit for the migrations); a Worker's secrets stay on it. `check.yml` runs on every push: `npm run lint`, and the root scripts'
 types and tests (with the conventions). `cf-audit.yml` runs `npm run cf:audit` every Monday (and on demand) with the API token, which
 also reads DNS, Access and AI Gateway; a failing run is GitHub's e-mail to the owner.
+
+## Moving to Vercel and Supabase
+
+Decided 2026-12-26: everything moves from Cloudflare to Vercel, and data moves to Supabase. `apps/inventory` is the first app on the target setup (Vercel, Supabase data and login, `lmfaole.party/inventory`). The rest still run on Cloudflare until each is migrated and verified; DNS and production routes change per app at cutover, never before.
+
+What has to move, by coupling:
+
+| Piece | Cloudflare today | Target |
+| --- | --- | --- |
+| `apps/cv`, `apps/forside`, `apps/jobb` | Astro on Workers, read D1 `site` | Astro on Vercel, read Supabase Postgres |
+| `apps/medier` | Astro on Workers, read D1 `music`/`watching`/`gameplay` | Astro on Vercel, read Supabase Postgres |
+| `apps/presentasjoner` | Astro on Workers, PDFs in R2 `presentasjoner` | Astro on Vercel, files in Supabase Storage |
+| `apps/design`, `apps/festivaler` | Astro on Workers (festivaler already reads Supabase) | Astro on Vercel |
+| `workers/activity`, `workers/catalog` | Cron Workers writing D1, backups to R2 | Vercel Cron + functions writing Supabase; backups to Supabase Storage |
+| `workers/likes-sync` | Cron Worker, state in KV | Vercel Cron + function, state in Supabase |
+| `workers/scheduler` | The one Cron Trigger calling the others | Vercel Cron Jobs, one per schedule |
+| `packages/web`, `packages/worker` | Shared Astro/Worker setup, wrangler conventions | Shared Vercel setup; wrangler conventions retire with the last Worker |
+| `packages/db` | D1 migrations for `site` | Postgres migrations in Supabase |
+
+Open questions before data moves: the existing Supabase project is free tier and holds the personal inventory; whether the site data fits there in its own schemas or needs a second project (and what that costs) is decided before the first D1 export. D1 exports are SQLite dumps; schemas convert to Postgres, data imports once per database, and the app reads Supabase before its route moves.

@@ -177,6 +177,16 @@
       }
     }
   ],
-  // Built output and generated files are not linted.
-  "ignorePatterns": ["**/dist/**", "**/.astro/**", "**/.next/**", "**/.open-next/**", "**/.wrangler/**", "**/storybook-static/**", "**/next-env.d.ts"]
+  // Built output and generated files are not linted. The inventory app's Supabase Edge Functions are Deno code deployed by Supabase, not part of
+  // the app build, with their own runtime and types, so this lint does not cover them.
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.astro/**",
+    "**/.next/**",
+    "**/.open-next/**",
+    "**/.wrangler/**",
+    "**/storybook-static/**",
+    "**/next-env.d.ts",
+    "apps/inventory/supabase/functions/**"
+  ]
 }

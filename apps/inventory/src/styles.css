@@ -1,0 +1,164 @@
+@import 'tailwindcss';
+
+/* shadcn/ui CSS variables, Geist (Vercel) visual language: black/white,
+   #0070F3 accent, 6px radius, Geist Sans/Mono. Dark follows the OS. */
+:root {
+  --radius: 0.375rem;
+  --background: #fafafa;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #000000;
+  --muted: #f5f5f5;
+  --muted-foreground: #595959;
+  --accent: #0070f3;
+  --accent-foreground: #ffffff;
+  --accent-soft: #e8f3fe;
+  --accent-text: #0761d1;
+  --destructive: #ee0000;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fdecec;
+  --destructive-text: #c50000;
+  --success: #067a46;
+  --success-soft: #e6f4ea;
+  --border: #eaeaea;
+  --input: #d4d4d4;
+  --ring: #0070f3;
+  --overlay: #000000;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #000000;
+    --foreground: #ededed;
+    --card: #0a0a0a;
+    --card-foreground: #ededed;
+    --popover: #0a0a0a;
+    --popover-foreground: #ededed;
+    --primary: #ffffff;
+    --primary-foreground: #000000;
+    --secondary: #1a1a1a;
+    --secondary-foreground: #ededed;
+    --muted: #1a1a1a;
+    --muted-foreground: #a1a1a1;
+    --accent: #3291ff;
+    --accent-foreground: #000000;
+    --accent-soft: #0b2a4a;
+    --accent-text: #52a8ff;
+    --destructive: #ff4d4d;
+    --destructive-foreground: #000000;
+    --destructive-soft: #3a0d0d;
+    --destructive-text: #ff8a8a;
+    --success: #4cc38a;
+    --success-soft: #0c2b1a;
+    --border: #262626;
+    --input: #333333;
+    --ring: #3291ff;
+    --overlay: #000000;
+  }
+}
+@theme inline {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.35;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.2;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.02em;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-text: var(--destructive-text);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+}
+@utility app-shell {
+  @apply grid min-h-screen min-w-0;
+  @media (min-width: 48rem) {
+    grid-template-columns: 15.3125rem 1fr;
+  }
+}
+@utility content-column {
+  @apply mx-auto w-full min-w-0 px-4 py-6 sm:px-5 sm:py-8 md:px-6 md:py-10;
+  max-width: 60rem;
+}
+@utility card-media {
+  @apply w-full object-cover;
+  aspect-ratio: 4 / 3;
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    margin: 0;
+    min-width: 320px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    letter-spacing: -0.011em;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  [data-slot='alert-description'],
+  [data-slot='dialog-description'],
+  [data-slot='card-description'] {
+    max-width: 65ch;
+  }
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

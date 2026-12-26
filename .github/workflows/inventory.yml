@@ -1,0 +1,40 @@
+name: inventory
+
+# Build-only until the cutover in apps/inventory/README.md: the app still runs at inventory.lmfaole.party (Vercel), and
+# deploying here would take the lmfaole.party/inventory address before Supabase Auth allows it. At cutover Vercel
+# deploys it (apps/inventory/vercel.json) and this workflow stays the build check.
+on:
+  push:
+    paths: [apps/inventory/**, package-lock.json, .github/workflows/inventory.yml]
+  pull_request:
+    paths: [apps/inventory/**, package-lock.json, .github/workflows/inventory.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: inventory-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/inventory
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://ltmvtfwthmztbehpvgyn.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_replace_me

@@ -77,6 +77,25 @@ const LAYOUTS: Record<string, Layout> = {
     says: "a shared package keeps src/ (flat, a test beside each) and assets/",
     allowed: [ROOT_FILE, DOTFOLDER, /^src\/[^/]+$/u, /^assets\/[^/]+$/u],
   },
+  // The one app that is not Astro: a private React SPA on Vercel with its data and login in Supabase, moved in as it was. Its layout
+  // is Vite's and Supabase's, named here so a file still has a place it belongs.
+  spa: {
+    says:
+      "the inventory SPA keeps src/ (app, screens/, hooks/, components/ui/, lib/ with a test beside each), tests/ (Playwright), " +
+      "supabase/ (migrations, functions, queries, tests), docs/, .agents/skills/ and scripts/",
+    allowed: [
+      ROOT_FILE,
+      SCRIPTS,
+      PUBLIC,
+      /^\.agents\/skills\//u,
+      /^docs\/[^/]+$/u,
+      /^tests\/[^/]+$/u,
+      /^supabase\//u,
+      /^src\/[^/]+$/u,
+      /^src\/(?:screens|hooks|lib)\/[^/]+$/u,
+      /^src\/components\/ui\/[^/]+$/u,
+    ],
+  },
   db: {
     says: "packages/db keeps a folder per database with its migrations/ (<database>/migrations/<number>_<what>.sql)",
     allowed: [ROOT_FILE, /^[a-z]+\/migrations\/[^/]+$/u],
@@ -94,6 +113,7 @@ export function kindOf(workspace: string): string {
   const special: Record<string, string> = {
     "packages/designsystem": "designsystem",
     "packages/db": "db",
+    "apps/inventory": "spa",
   }
   if (special[workspace] !== undefined) return special[workspace]
   if (workspace.startsWith("apps/")) return "astro"
@@ -119,7 +139,7 @@ const NAMED_BY_OTHERS = [
   // A route's parameter, Astro's: `[slug].astro`, `[file].html.ts`, `[...rest]`.
   /^\[(?:\.\.\.)?[a-z][\da-z-]*\](?:\.[\da-z]+)*$/u,
   // A document in capitals, as every tool looks for it: README.md, AGENTS.md, CLAUDE.md, SKILL.md.
-  /^[A-Z]+(?:-[a-z]+)*\.md$/u,
+  /^[A-Z]+(?:-[A-Za-z]+)*\.md$/u,
   // Wrangler's migrations: a number and the change, `0001_init.sql`, as `wrangler d1 migrations create` names them.
   /^\d{4}_[\da-z]+(?:_[\da-z]+)*\.sql$/u,
   // Supabase CLI migrations: a 14-digit timestamp followed by a snake_case change name.

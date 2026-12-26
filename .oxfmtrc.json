@@ -17,6 +17,7 @@
         "apps/cv/**",
         "apps/design/**",
         "apps/festivaler/**",
+        "apps/inventory/**",
         "apps/forside/**",
         "apps/jobb/**",
         "apps/medier/**",

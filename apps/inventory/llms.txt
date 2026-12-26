@@ -1,0 +1,30 @@
+# Personal Inventory
+
+> Private, dashboard-first ambient app. React 19 + TypeScript + Vite frontend; Supabase backend; Vercel hosting.
+
+## Start here
+- [AGENTS.md](AGENTS.md) — authoritative engineering, security, mobile-first, accessibility and AI-native operating contract.
+- [README.md](README.md) — product overview and local development.
+
+## Architecture and design
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — backend contracts, Supabase-first processing and AI platform direction.
+- [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) — visual tokens and component conventions.
+- [docs/ENGINEERING-STANDARDS.md](docs/ENGINEERING-STANDARDS.md) — quality gates, mobile-first UX, accessibility and AI engineering practices.
+- [docs/FRONTEND-STANDARDS.md](docs/FRONTEND-STANDARDS.md) — React, TypeScript, semantic HTML, responsive UX, WCAG, security, performance and frontend testing.
+- [docs/DATABASE-STANDARDS.md](docs/DATABASE-STANDARDS.md) — PostgreSQL/Supabase schema design, SQL, migrations, RLS, query performance, testing and operations.
+- [docs/REPO-SETTINGS.md](docs/REPO-SETTINGS.md) — GitHub settings checklist.
+
+## Agent procedures
+[docs/AI-AGENTS.md](docs/AI-AGENTS.md) — setup for Claude Code, Copilot and Codex.
+
+Task-specific workflows live in `.agents/skills/`: ambient-computing, supabase-first, ui-quality, ai-feature-engineering and verification.
+
+## Commands
+```sh
+npm ci
+npm run dev
+npm run check
+npm run test:e2e
+```
+
+For policy, follow AGENTS.md. This index is navigation only.

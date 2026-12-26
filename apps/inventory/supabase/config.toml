@@ -1,0 +1,21 @@
+# Isolated local Supabase stack for pgTAP security-contract tests.
+# The application migration history is incomplete in this repository. Keep
+# migrations disabled here until the full production schema has been restored
+# as reviewed, versioned migrations. Never point this test config at production.
+
+project_id = "personal-inventory"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+major_version = 17
+
+[db.migrations]
+enabled = false
+
+[db.seed]
+enabled = false
