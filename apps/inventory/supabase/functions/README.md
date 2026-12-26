@@ -1,6 +1,7 @@
 # Edge Functions
 
-In git: `collect-github-observability`, `sync-calendar`, `gmail-oauth-setup`.
+In git: `collect-github-observability`, `sync-calendar`, `gmail-oauth-setup`,
+`import-sql` (temporary, delete after the D1 import).
 Deployed only (not in git — baseline debt, see `../BASELINE.md`):
 `sync-worker`, `sync-gmail`, `sync-letterboxd`, `sync-lastfm`,
 `sync-listenbrainz`, `check-finn-watchlist`, `enrich-*`.
@@ -88,3 +89,33 @@ in Vault as `calendar_refresh_token` + `gmail_refresh_token`.
    `status='idle'`, inbox rows `provider='google_calendar'`), gmail jobs
    stop failing on scope/quota. Optionally delete the function afterwards —
    it is a setup tool, not a runtime dependency.
+
+## import-sql deploy (temporary D1 import, delete after)
+
+The SQL editor cannot take file uploads and the dumps are too large to
+paste. This function downloads a dump from Storage and executes it.
+Dumps are idempotent (`on conflict do nothing`), so re-runs are safe.
+
+1. Storage: create a **private** bucket (e.g. `import-sql`) and upload
+   `gameplay-pg.sql`, `site-pg.sql`, `watching-pg.sql`,
+   `music-pg.sql`, `music-delta-pg.sql`.
+2. Edge Functions → Deploy new function → name `import-sql`, paste
+   `import-sql/index.ts`, JWT verification **off** (the function fails
+   closed without `x-sync-secret` matching `SYNC_WORKER_SECRET`).
+3. Function secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+   `SUPABASE_DB_URL`, `SYNC_WORKER_SECRET`.
+4. Invoke once per file, smallest first:
+
+   ```sh
+   curl -X POST https://ltmvtfwthmztbehpvgyn.supabase.co/functions/v1/import-sql \
+     -H "x-sync-secret: $SYNC_WORKER_SECRET" -H 'Content-Type: application/json' \
+     -d '{"bucket":"import-sql","path":"gameplay-pg.sql"}'
+   ```
+
+   Expect `{ok:true, bytes:N}`. `music-pg.sql` (~43 MB) may hit the
+   function time/memory limit; if it fails, split it or run it via
+   psql with `SUPABASE_DB_URL` instead — the rest still imports.
+5. Verify row counts (gameplay achievements 122, site github_items 476,
+   watching watches 3141, music listens 150971 after delta).
+6. **Delete the function and the bucket** once counts check out — it
+   executes arbitrary SQL from Storage.
