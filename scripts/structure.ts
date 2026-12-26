@@ -97,8 +97,8 @@ const LAYOUTS: Record<string, Layout> = {
     ],
   },
   db: {
-    says: "packages/db keeps a folder per database with its migrations/ (<database>/migrations/<number>_<what>.sql)",
-    allowed: [ROOT_FILE, /^[a-z]+\/migrations\/[^/]+$/u],
+    says: "packages/db keeps a folder per database with its migrations/ (D1, <database>/migrations/<number>_<what>.sql) and, in the move to Supabase, its migrations-pg/ (<database>/migrations-pg/<timestamp>_<what>.sql)",
+    allowed: [ROOT_FILE, /^[a-z]+\/migrations\/[^/]+$/u, /^[a-z]+\/migrations-pg\/\d{14}_[\da-z_]+\.sql$/u],
   },
 }
 
