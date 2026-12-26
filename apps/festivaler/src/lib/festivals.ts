@@ -39,22 +39,11 @@ function isDateStatus(value: unknown): value is Festival['date_status'] {
 }
 
 function isTicketStatus(value: unknown): value is Festival['ticket_status'] {
-  return (
-    value === 'on_sale' ||
-    value === 'sold_out' ||
-    value === 'coming_soon' ||
-    value === 'unknown'
-  )
+  return value === 'on_sale' || value === 'sold_out' || value === 'coming_soon' || value === 'unknown'
 }
 
 function isPriceStatus(value: unknown): value is Festival['price_status'] {
-  return (
-    value === 'verified' ||
-    value === 'reported' ||
-    value === 'not_announced' ||
-    value === 'unknown' ||
-    value === 'free'
-  )
+  return value === 'verified' || value === 'reported' || value === 'not_announced' || value === 'unknown' || value === 'free'
 }
 
 export function isFestival(value: unknown): value is Festival {
@@ -137,14 +126,7 @@ export function matchesFestival(festival: Festival, query: string): boolean {
   const needle = query.trim().toLocaleLowerCase('nb-NO')
   if (needle === '') return true
 
-  const values = [
-    festival.name,
-    festival.description,
-    festival.location,
-    festival.region,
-    festival.setting,
-    festival.price_note ?? '',
-  ]
+  const values = [festival.name, festival.description, festival.location, festival.region, festival.setting, festival.price_note ?? '']
 
   return values.some((value) => value.toLocaleLowerCase('nb-NO').includes(needle))
 }
