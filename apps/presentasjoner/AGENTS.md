@@ -1,20 +1,21 @@
 # AGENTS.md
 
-The talks at <https://lmfaole.party/presentasjoner/>, Astro on Cloudflare Workers. Read `README.md` first.
+The talks at <https://lmfaole.party/presentasjoner/>, Astro on Vercel. Read `README.md` first.
 
 - UI follows the design system's skills in `.claude/skills/` (`npm run skills`, checked in CI): components and tokens only, no `className`, `style` or
   stylesheet of our own, Norwegian bokmål on screen.
-- The Worker is named `presentasjoner` and has the routes `lmfaole.party/presentasjoner` and `lmfaole.party/presentasjoner/*` only: never a custom domain.
+- The Vercel project's root directory is `apps/presentasjoner`; the route `lmfaole.party/presentasjoner*` points at it at cutover (README), never before it is verified.
 - Everything of the site is under the base `/presentasjoner/` (`import.meta.env.BASE_URL`, never a hard-coded `/…`), on an origin shared with other apps
   (`/`, `/cv/`, `/medier/`, `/jobb/`, `/design/`): no cookies, no service worker.
 - Content is `content/<slug>/presentasjon.json` (made by `scripts/pptx_to_json.py`, never edited by hand except the top-level `summary`, `event`, `date`
   and `duration`), read at build time (`src/lib/content.ts`); the pages are prerendered. `scripts/check.py` (stdlib only) checks it against
   `presentasjon.schema.json`. The .pptx the talk was given from and the employer's template never go in the repo: it is public. The generic deck and its PDF do, in `content/<slug>/nedlasting/` (`scripts/export.sh` writes them).
 - A talk is downloaded in three formats (`DOWNLOADS` in `src/lib/deck.ts`): the `.pdf` and the `.pptx` are in the repository, in
-  `content/<slug>/nedlasting/`, and `scripts/downloads.ts` (run by `dev`, `build`, `preview` and `deploy`) copies them into the gitignored
-  `public/_nedlasting/<slug>/`, so they ship with the site as static files that the Worker reads through the `ASSETS` binding and sends as
-  downloads. The R2 bucket `presentasjoner` (binding `FILES`, read only, `<slug>/<pptx name>.<ending>`, put there by `scripts/export.sh`) is only
-  the fallback where a file is not among the static ones. The `.html` is made as the answer is written from the the `.html` is made as the answer is written from the
+  `content/<slug>/nedlasting/`, and in the Supabase Storage bucket `presentasjoner` under `<slug>/<pptx name>.<ending>`
+  (`scripts/upload-downloads.ts` puts them there, idempotently; `scripts/export.sh` runs it). The endpoint (`src/lib/download.ts`) redirects
+  to Storage — a signed URL asked for with `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (server-side only, never `PUBLIC_`-prefixed, the
+  bucket private), or the public address where `PRESENTASJONER_PUBLIC_STORAGE_URL` is set instead (`src/lib/storage.ts`). Neither set, or the
+  file not uploaded, is the site's 404. The `.html` is made as the answer is written from the
   page's own components and stylesheet. Each endpoint names its own format, and serves only keys of talks in `content/` (`fileKey`).
   `?vis` on the `.html` sends that same file `inline` instead of `attachment` (`SHOW`, `talkView`), so it can be read without being kept: one
   word of a header, never a second rendering of the talk.
@@ -26,10 +27,10 @@ The talks at <https://lmfaole.party/presentasjoner/>, Astro on Cloudflare Worker
 - A chart is the numbers, never a picture of them: `charts` in `presentasjon.json`, the form from `src/lib/chart.ts` (the design system's own
   limits: ten categories, five series; too few numbers to draw are `KeyFigures`; past the limits nothing is drawn and the slide keeps its
   picture) and the drawing from `src/components/slide-charts.tsx`. The decision is tested, never nudged in the view.
-- Security headers: `@lmfaole/web/headers` (the Worker's answers, `src/middleware.ts`) and `public/_headers` (the built files) say the same (`src/headers.test.ts` checks it).
-- The Astro config, the middleware's page cache, D1 reading, the document, the 404 page, the stylesheet and the tsconfig are `packages/web` (`@lmfaole/web`),
+- Security headers: `@lmfaole/web/headers` (the server's answers, `src/middleware.ts`) and `vercel.json` (the built files) say the same (`src/headers.test.ts` checks it).
+- The Astro config (the Vercel adapter), the document, the 404 page, the stylesheet and the tsconfig are `packages/web` (`@lmfaole/web`),
   shared by every Astro app: a change there is made there, not here (its `AGENTS.md`).
-- Check before saying done: `npm test` (node tests and `check.py`), `npm run typecheck`, `npm run build`, and `npm run preview` to see the Worker as it runs.
+- Check before saying done: `npm test` (node tests and `check.py`), `npm run typecheck`, `npm run build`, and `npm run preview` to see the built site.
 
 ## Git: work on main
 

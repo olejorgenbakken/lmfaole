@@ -165,7 +165,7 @@ export function sortTalks(talks: readonly Talk[]): Talk[] {
 
 /**
  * The three ways a talk can be downloaded, by the ending of the file: what to call it on screen, and what it is sent as. `pdf` and `pptx`
- * are in the bucket (`scripts/export.sh` puts them there); `html` is made as the answer is written.
+ * are in the Supabase Storage bucket (`scripts/export.sh` and `scripts/upload-downloads.ts` put them there); `html` is made as the answer is written.
  */
 export const DOWNLOADS = {
   pdf: { label: 'Last ned PDF', type: 'application/pdf' },
@@ -225,10 +225,6 @@ function headers(
     ...more,
   })
 }
-
-/** The headers of a file from the bucket: its size and its ETag are the bucket's. */
-export const downloadHeaders = (file: string, format: DownloadFormat, object: { httpEtag: string; size: number }): Headers =>
-  headers(file, format, { more: { 'Content-Length': String(object.size), ETag: object.httpEtag } })
 
 /**
  * The headers of a file made as the answer is written: no ETag, since nothing has one to compare with, and the length is the bytes of the

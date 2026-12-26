@@ -3,7 +3,6 @@ import { test } from 'node:test'
 
 import {
   deckFileName,
-  downloadHeaders,
   fileKey,
   formatDate,
   isCredit,
@@ -92,14 +91,6 @@ test('an endpoint hands out its own format only, whatever the address asks for',
   // `/2026-frempa/tale.pdf.pptx` is the .pptx endpoint asked for a PDF key: the name it builds is `tale.pdf.pptx`, which is no talk's.
   assert.equal(fileKey(talks, { slug: '2026-frempa', file: 'tale.pdf' }, 'pptx'), null)
   assert.equal(fileKey(talks, { slug: '2026-frempa', file: 'tale.pptx' }, 'pdf'), null)
-})
-
-test('a file from the bucket is a download under its own name, also with letters outside ASCII', () => {
-  const headers = downloadHeaders('løsninger.pdf', 'pdf', { httpEtag: '"abc"', size: 42 })
-  assert.equal(headers.get('Content-Disposition'), `attachment; filename="l_sninger.pdf"; filename*=UTF-8''l%C3%B8sninger.pdf`)
-  assert.equal(headers.get('Content-Type'), 'application/pdf')
-  assert.equal(headers.get('Content-Length'), '42')
-  assert.equal(headers.get('ETag'), '"abc"')
 })
 
 test('a made file is as long as its bytes, not its characters', () => {
