@@ -1,6 +1,6 @@
 -- gameplay in Supabase Postgres, converted from workers/activity/migrations/gameplay/0001_init.sql (D1/SQLite).
 -- Schema-qualified throughout, so the file runs whatever the search path is. Types: epoch seconds are bigint (past 2038 included),
--- 0/1 flags stay smallint, as the jobs bind them, a stored day is date, REAL is double precision, and SQLite's COLLATE NOCASE keys become a unique index on
+-- 0/1 flags become boolean (the dumps and live schema use true/false), a stored day is date, REAL is double precision, and SQLite's COLLATE NOCASE keys become a unique index on
 -- lower(...) beside the primary key (Postgres has no case-insensitive collation to put on a key). `raw` stays text: Trakt's JSON and
 -- Letterboxd's XML are read as they were given, and a cast at read time is guarded (apps/medier/src/lib/stored.ts).
 -- Idempotent on a fresh schema (create ... if not exists); it does not reshape a table that already exists differently.
@@ -32,7 +32,7 @@ create table if not exists gameplay.play_events (
   at bigint not null,
   minutes_total bigint,
   minutes_added bigint,
-  baseline smallint not null default 0,
+  baseline boolean not null default false,
   presence text,
   primary key (source, game_id, at)
 );
@@ -44,7 +44,7 @@ create table if not exists gameplay.achievements (
   title text not null,
   description text,
   points integer,
-  hardcore smallint not null default 0,
+  hardcore boolean not null default false,
   unlocked_at bigint not null,
   primary key (source, achievement_id, hardcore)
 );
@@ -55,7 +55,7 @@ create index if not exists achievements_by_time on gameplay.achievements (unlock
 create or replace view gameplay.sessions with (security_invoker = true) as
 with marked as (
   select *, case when at - lag(at) over (partition by source, game_id order by at) <= 11400 then 0 else 1 end as starts
-  from gameplay.play_events where baseline = 0
+  from gameplay.play_events where baseline = false
 ), numbered as (
   select *, sum(starts) over (partition by source, game_id order by at) as session from marked
 )

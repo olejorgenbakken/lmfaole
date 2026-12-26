@@ -130,40 +130,38 @@ Deno.serve(async (request) => {
     const syncToken = state[0]?.sync_token ? String(state[0].sync_token) : null
     const token = await accessToken(sql)
     const { events, nextSyncToken } = await listEvents(token, syncToken)
-    let written = 0
+    // Batched upsert (unique provider+external_id): one statement per 500
+    // events instead of select+write per event, which timed out on the
+    // full import (~1500 events).
+    const rows = []
     for (const event of events) {
       if (!event.id) continue
-      const lifecycle = event.status === 'cancelled' ? 'deleted' : 'active'
       const payload = JSON.stringify(event)
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload))
-      const payloadHash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
-      const existing = await sql`
-        select id from app_private.external_event_inbox
-        where provider = 'google_calendar'
-          and event_type = 'calendar.event_imported'
-          and external_id = ${event.id}
-        limit 1
+      rows.push({
+        provider: 'google_calendar',
+        external_id: event.id,
+        event_type: 'calendar.event_imported',
+        lifecycle_status: event.status === 'cancelled' ? 'deleted' : 'active',
+        source_updated_at: event.updated ?? null,
+        payload: event,
+        payload_hash: [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join(''),
+      })
+    }
+    let written = 0
+    for (let i = 0; i < rows.length; i += 500) {
+      const chunk = rows.slice(i, i + 500)
+      await sql`
+        insert into app_private.external_event_inbox ${sql(chunk, 'provider', 'external_id', 'event_type', 'lifecycle_status', 'source_updated_at', 'payload', 'payload_hash')}
+        on conflict (provider, external_id) do update set
+          event_type = excluded.event_type,
+          lifecycle_status = excluded.lifecycle_status,
+          source_updated_at = excluded.source_updated_at,
+          payload = excluded.payload,
+          payload_hash = excluded.payload_hash,
+          updated_at = now()
       `
-      if (existing.length) {
-        await sql`
-          update app_private.external_event_inbox
-          set lifecycle_status = ${lifecycle},
-              source_updated_at = ${event.updated ?? null},
-              payload = ${payload}::text::jsonb,
-              payload_hash = ${payloadHash}
-          where id = ${existing[0].id}
-        `
-      } else {
-        await sql`
-          insert into app_private.external_event_inbox
-            (provider, external_id, event_type, lifecycle_status,
-             source_updated_at, payload, payload_hash)
-          values ('google_calendar', ${event.id}, 'calendar.event_imported',
-                  ${lifecycle}, ${event.updated ?? null},
-                  ${payload}::text::jsonb, ${payloadHash})
-        `
-      }
-      written++
+      written += chunk.length
     }
     await sql`
       update app_private.google_sync_state
