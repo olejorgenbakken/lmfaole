@@ -32,14 +32,15 @@ const texts =
 describe("workspaces and their kinds", () => {
   test("a file is in the workspace of its first two folders, and the repository's own files in none", () => {
     assert.equal(workspaceOf("apps/medier/src/lib/media.ts"), "apps/medier")
-    assert.equal(workspaceOf("workers/activity/package.json"), "workers/activity")
+    assert.equal(workspaceOf("apps/jobs/package.json"), "apps/jobs")
     assert.equal(workspaceOf("scripts/structure.ts"), undefined)
     assert.equal(workspaceOf("apps/README.md"), undefined)
   })
 
   test("each workspace has the kind its framework says", () => {
     assert.equal(kindOf("apps/cv"), "astro")
-    assert.equal(kindOf("workers/scheduler"), "worker")
+    assert.equal(kindOf("apps/jobs"), "jobs")
+    assert.equal(kindOf("apps/inventory"), "spa")
     assert.equal(kindOf("packages/designsystem"), "designsystem")
     assert.equal(kindOf("packages/db"), "db")
     assert.equal(kindOf("packages/web"), "package")
@@ -57,7 +58,8 @@ describe("layouts", () => {
       "apps/cv/src/layouts/page.astro",
       "apps/cv/src/lib/stored.ts",
       "apps/cv/src/content/guides/a/b.mdx",
-      "apps/cv/public/_headers",
+      "apps/cv/vercel.json",
+      "apps/cv/public/favicon.ico",
     ]
     assert.deepEqual(layoutProblems(good), [])
     const bad = ["apps/cv/src/views/work.tsx", "apps/cv/src/components/cards/card.tsx", "apps/cv/src/helpers.ts", "apps/cv/styles/site.css"]
@@ -78,15 +80,17 @@ describe("layouts", () => {
     assert.equal(layoutProblems(["apps/festivaler/supabase/seed.json"]).length, 1)
   })
 
-  test("a Worker keeps a flat src/, its migrations and its scripts", () => {
+  test("the jobs keep api/ entry points and a folder per job in src/", () => {
     const good = [
-      "workers/activity/src/worker.ts",
-      "workers/catalog/src/fixtures/github-repos.json",
-      "workers/activity/migrations/music/0001_init.sql",
-      "workers/activity/scripts/backfill.ts",
+      "apps/jobs/api/activity.ts",
+      "apps/jobs/src/handler.ts",
+      "apps/jobs/src/activity/steam.ts",
+      "apps/jobs/src/activity/fixtures/github-repos.json",
+      "apps/jobs/supabase/migrations/20261226120000_jobs_state.sql",
+      "apps/jobs/scripts/backfill.ts",
     ]
     assert.deepEqual(layoutProblems(good), [])
-    assert.equal(layoutProblems(["workers/activity/src/lib/steam.ts"]).length, 1)
+    assert.equal(layoutProblems(["apps/jobs/src/activity/deep/steam.ts"]).length, 1)
   })
 
   test("the design system keeps a folder per component, with only its own files in it", () => {
@@ -116,25 +120,10 @@ describe("layouts", () => {
 
 describe("names", () => {
   test("kebab-case, or the name a tool or a language asks for", () => {
-    for (const name of [
-      "album-sleeve.tsx",
-      "page-cache.test.ts",
-      "sw.js",
-      ".dev.vars.example",
-      "[slug].astro",
-      "[file].html.ts",
-      "README.md",
-      "README-mal.md",
-    ]) {
+    for (const name of ["album-sleeve.tsx", "page-cache.test.ts", "sw.js", ".env.example", "[slug].astro", "[file].html.ts", "README.md", "README-mal.md"]) {
       assert.ok(wellNamed(name), name)
     }
-    for (const name of [
-      "deck_outline.py",
-      "0002_dump_history.sql",
-      "20261226103155_create_festival_catalogue_and_seed_2027.sql",
-      "_headers",
-      "__screenshots__",
-    ]) {
+    for (const name of ["deck_outline.py", "0002_dump_history.sql", "20261226103155_create_festival_catalogue_and_seed_2027.sql", "__screenshots__"]) {
       assert.ok(wellNamed(name), name)
     }
     for (const name of ["AlbumSleeve.tsx", "chart_time.png", "Overview.mdx", "_data.ts", "Notes.md", "deck-outline.py"]) {
@@ -158,22 +147,22 @@ describe("a test beside every lib file", () => {
     "apps/medier/src/lib/testing.ts": "export function fake() {}",
     "apps/medier/src/env.d.ts": "export {}",
     "apps/medier/src/lib/sky.ts": "export { sky } from './x'",
-    "workers/activity/src/worker.ts": "export default {}",
-    "workers/activity/src/steam.ts": "export async function steam() {}",
-    "workers/activity/src/steam.test.ts": "",
+    "apps/jobs/src/activity/run.ts": "export async function run() {}",
+    "apps/jobs/src/activity/steam.ts": "export async function steam() {}",
+    "apps/jobs/src/activity/steam.test.ts": "",
     "packages/designsystem/src/lib/units.tsx": "export const units = 1",
     "packages/designsystem/src/lib/units.test.tsx": "",
     "apps/medier/src/components/head.tsx": "export function Head() {}",
   }
 
-  test("a file that exports what runs needs one; tests, test helpers, declarations, types and a Worker's entry do not", () => {
+  test("a file that exports what runs needs one; tests, test helpers, declarations, types and a job's entry does not", () => {
     const read = texts(files)
     const need = Object.keys(files).filter((path) => needsTest(path, read))
     assert.deepEqual(need, [
       "apps/medier/src/lib/media.ts",
       "apps/medier/src/lib/when.ts",
       "apps/medier/src/lib/sky.ts",
-      "workers/activity/src/steam.ts",
+      "apps/jobs/src/activity/steam.ts",
       "packages/designsystem/src/lib/units.tsx",
     ])
   })
@@ -216,8 +205,8 @@ describe("imports one way", () => {
 
   test("another workspace is imported by its package name, never by a relative path", () => {
     assert.match(importProblem("apps/cv/src/lib/a.ts", "packages/web/src/d1.ts") ?? "", /by its package name/u)
-    assert.match(importProblem("scripts/rollout.ts", "packages/worker/src/env.ts") ?? "", /by its package name/u)
-    assert.equal(importProblem("scripts/rollout.ts", "scripts/cf-audit.ts"), undefined)
+    assert.match(importProblem("scripts/new-app.ts", "packages/worker/src/env.ts") ?? "", /by its package name/u)
+    assert.equal(importProblem("scripts/new-app.ts", "scripts/print.ts"), undefined)
   })
 
   test("only the imports that name a file are judged", () => {

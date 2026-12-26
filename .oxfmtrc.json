@@ -27,15 +27,5 @@
     }
   ],
   // Markdown is left as written (the formatter pads every table to its widest cell), and so is what is generated or built.
-  "ignorePatterns": [
-    "**/*.md",
-    "**/*.mdx",
-    "package-lock.json",
-    "**/dist/**",
-    "**/.astro/**",
-    "**/.next/**",
-    "**/.open-next/**",
-    "**/.wrangler/**",
-    "**/storybook-static/**"
-  ]
+  "ignorePatterns": ["**/*.md", "**/*.mdx", "package-lock.json", "**/dist/**", "**/.astro/**", "**/.next/**", "**/.open-next/**", "**/storybook-static/**"]
 }

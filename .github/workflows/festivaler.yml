@@ -1,6 +1,7 @@
 name: festivaler
 
-# Build and deploy the Astro app at lmfaole.party/festivaler/.
+# Every push that touches the app is tested, type-checked and built; deploying is Vercel's Git integration on the app's own project
+# (lmfaole.party/festivaler). The steps are `astro-app.yml`'s.
 on:
   push:
     paths:
@@ -38,4 +39,3 @@ jobs:
     uses: ./.github/workflows/astro-app.yml
     with:
       app: apps/festivaler
-    secrets: inherit

@@ -1,6 +1,6 @@
 ---
 name: lmfaole-design
-description: Use when a change to this repository is asked for and before any of it is written - to research what is already there, ask the questions that make the goal unambiguous, and write the spec the work is then done against. Covers which workspace a change belongs in, what is shared, where data lives (Supabase, R2, or nowhere), addresses and routes, sources, schedules, the plans' limits, and what is deliberately not built.
+description: Use when a change to this repository is asked for and before any of it is written - to research what is already there, ask the questions that make the goal unambiguous, and write the spec the work is then done against. Covers which workspace a change belongs in, what is shared, where data lives (a Supabase schema, Supabase Storage, or nowhere), addresses and routes, sources, schedules, the plans' limits, and what is deliberately not built.
 ---
 
 # Design a change to this repository
@@ -22,8 +22,8 @@ read, in this order:
 | `AGENTS.md` at the root | The five rules the whole repository keeps to |
 | `README.md` at the root | Every app, job and package, its address, and how work is run |
 | The workspace's own `AGENTS.md` and `README.md` | Its rules; they beat the general ones |
-| `packages/worker/src/conventions.ts` | What an app's `wrangler.jsonc` must say while the apps are on Cloudflare (deprecated with the Workers) |
-| `scripts/conventions.test.ts` | What is machine-enforced across workspaces, and `KNOWN`: what does not keep to it yet, and why |
+| `packages/web/src/apps.test.ts`, `scripts/conventions.test.ts` | What an app's `vercel.json` and workflow must say, and what is machine-enforced across workspaces |
+| `scripts/conventions.test.ts`'s `KNOWN` | What does not keep to the conventions yet, and why |
 | `packages/web/src/*.ts`, `packages/worker/src/*.ts` | What is already shared, so it is not written twice |
 | `git log -- <path>` | Why the code is as it is; the commit messages are this repository's record of its decisions |
 
@@ -51,16 +51,19 @@ The questions worth asking here, by what they settle:
 
 **Data**
 - Can the source give it again? Then it is not stored. Can it be computed? Then it is not stored.
-- Of what stays: records → **Supabase** (narrow tables, only the columns that are read), raw originals and backups → storage, small
-  state → a `state` table. Which schema (`site`, `music`, `watching`, `gameplay`, `jobs`)? What has not moved yet is still in D1/R2/KV.
+- Of what stays: records → **Supabase** (narrow tables, only the columns that are read), files → Supabase Storage, small state → a
+  `state` table. Which schema of the one shared project (`site`, `music`, `watching`, `gameplay`, `jobs`; the inventory is in
+  `public`)? The project is free tier: 500 MB for everything, pausing after about a week without activity, no automatic backups —
+  does the change fit, or is it the one that needs a second project or Pro (the root README)?
 - Which columns will actually be read? Name them. A column nothing reads is not added.
 - Is any of it the owner's private data, or an e-mail address, money, health or a home address? Those never reach a public page.
 - What does the page show while the data is not there (no migration, no import, the database down)? Every reader has an answer to this:
   the checked-in snapshot (`apps/cv`), the checked-in words (`apps/forside`), or no section at all.
 
 **Addresses**
-- What address does a person type? Every app is a path of `lmfaole.party` and nothing else: one `base`, the Worker's routes saying the
-  same, no custom domain, no workers.dev address.
+- What address does a person type? Every app is a path of `lmfaole.party` and nothing else: one `base`, its `vercel.json` rewrites and
+  headers saying the same, `apps/forside`'s rewrites proxying the path to its Vercel project, no custom domain and no second address
+  (the project's own `*.vercel.app` address is not one a person is sent to).
 - Does anything else already take that path? `npm run new-app` refuses a name that collides; for a page, check the app's `src/pages`.
 - Is an old address being replaced? Then it is a 301 in the app's moved paths, never a page kept alive.
 
@@ -72,7 +75,7 @@ The questions worth asking here, by what they settle:
 - How many calls does one run take, and how long does it run? Say the number; the function's `maxDuration` is the ceiling.
 
 **Done**
-- What will be checked before it is called done: which `npm` scripts, and what will be looked at in a browser or `wrangler dev`?
+- What will be checked before it is called done: which `npm` scripts, and what will be looked at in a browser (`npm run preview`, or the Vercel preview deployment)?
 - Does a reader see it? Then **designsystem-ux** decides the structure before anything is built, and **designsystem-review** runs before
   it is called done.
 
@@ -113,22 +116,22 @@ change rots. What survives a change belongs in the repository's own documents, i
 | Something every job does | `packages/worker` (`@lmfaole/worker`) | its `AGENTS.md` |
 | Work on a schedule, or a source copied into Supabase | a job in `apps/jobs` + a cron in its `vercel.json` | `lmfaole-implement` |
 | Showing what an outside host has | a job that copies it into Supabase, read by the app; or a link out | `lmfaole-implement` |
-| A schema more than one thing uses | `packages/db/<database>/migrations` | `packages/db/README.md` |
+| A schema more than one thing uses | `packages/db/<schema>/migrations-pg` | `packages/db/README.md` |
 | Markup no component fits | `packages/designsystem` | `designsystem-components` |
 
 ## 5. What is deliberately not built
 
 Say so, rather than building it, when a request implies:
 
-- **A second address for something.** One page, one address. No custom domain, no workers.dev address, no `www.`.
+- **A second address for something.** One page, one address. No custom domain, no `www.`, no sending a person to a `*.vercel.app` address.
 - **A second scheduler.** One cron per job in `apps/jobs/vercel.json`; nothing else starts a job on a schedule.
 - **Storing what a source can give again, or what can be computed.** Registry data and pictures are fetched, not kept.
 - **A login, a session, a cookie that is read on the server.** The pages are the same for every visitor, which is what lets them be kept
   in a shared cache; a cookie read on the server takes that away.
 - **A branch on an app's name inside a shared package.** That is a prop, an option or a slot - or it stays in the app.
 - **A dependency younger than seven days.** The owner's npm has `min-release-age=7`.
-- **A resource in the Cloudflare account with no `wrangler.jsonc` here.** `npm run cf:audit` finds it every Monday; what is kept on
-  purpose is a line with a reason in `scripts/cf-audit.allow.json`.
+- **A Vercel project, Supabase schema or bucket with no owner in this repository.** What runs where is written here (`vercel.json`,
+  migrations, the root README's table); a resource nothing here names is not created, and one kept on purpose is named with its reason.
 - **A line in `KNOWN` in `scripts/conventions.test.ts`** to make a check pass. That list is what has not been fixed yet, each with why;
   it grows only with the owner's say-so.
 

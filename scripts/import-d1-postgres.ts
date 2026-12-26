@@ -3,7 +3,7 @@
  *
  *   npx wrangler d1 export music --remote --output music.sql        # likewise watching, gameplay
  *   node scripts/import-d1-postgres.ts music music.sql --out music-pg.sql
- *   # then run music-pg.sql against Supabase (SQL editor, or psql "$DATABASE_URL" -f music-pg.sql)
+ *   # then run music-pg.sql against Supabase (SQL editor, or psql "$SUPABASE_DB_URL" -f music-pg.sql)
  *
  * The dump is read by loading it into an in-memory SQLite (`node:sqlite`) and selecting the tables the schema knows, column by column —
  * a table or column the dump has that the schema does not is left out and named, never guessed at. Values are converted to the Postgres

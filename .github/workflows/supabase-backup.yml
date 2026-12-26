@@ -1,0 +1,49 @@
+name: supabase-backup
+
+# A manual copy of the Supabase project, replacing the old D1-to-R2 backup: run it by hand (Actions → supabase-backup → Run workflow)
+# before a risky migration or whenever a copy outside Supabase is wanted. It is deliberately not scheduled: the free tier has no
+# automatic backups to fall back on, but a dump holds the owner's private inventory data, so it is made on purpose and kept as a
+# workflow artifact for 30 days, downloadable by anyone with access to this repository — download it, then delete the artifact.
+#
+# It needs one repository secret, set by the owner (no value lives in this repository):
+#   SUPABASE_DB_URL  the project's direct (or session-pooler, port 5432) Postgres URL, not the transaction pooler (6543) the apps use:
+#                    pg_dump needs a session of its own. Without the secret the run fails saying so, and nothing is dumped.
+# The dump covers the schemas this repository owns in the shared project: site, music, watching, gameplay, jobs and public (the
+# inventory). Auth and storage objects are Supabase's own and are not in it; talk PDFs in Storage are backed up by their sources here.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: supabase-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Dump the schemas
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::SUPABASE_DB_URL is not set as a repository secret, so there is nothing to dump with. See this workflow's header."
+            exit 1
+          fi
+          date=$(date -u +%F)
+          pg_dump "$SUPABASE_DB_URL" \
+            --schema=site --schema=music --schema=watching --schema=gameplay --schema=jobs --schema=public \
+            --no-owner --no-privileges \
+            | gzip -9 > "supabase-$date.sql.gz"
+          echo "supabase-$date.sql.gz: $(stat -c %s "supabase-$date.sql.gz") bytes"
+      - name: Keep the dump as an artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: supabase-backup
+          path: supabase-*.sql.gz
+          if-no-files-found: error
+          retention-days: 30

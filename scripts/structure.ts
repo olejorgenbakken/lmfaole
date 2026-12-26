@@ -54,10 +54,6 @@ const EXTRA: Record<string, RegExp[]> = {
 
 const LAYOUTS: Record<string, Layout> = {
   astro: ASTRO,
-  worker: {
-    says: "a Worker keeps src/ (flat: worker.ts and the work, a test beside each; src/fixtures/), migrations/ and scripts/",
-    allowed: [ROOT_FILE, SCRIPTS, /^src\/(?:fixtures\/)?[^/]+$/u, /^migrations\//u],
-  },
   // The scheduled jobs on Vercel: api/ is Vercel's entry points (one file per cron), src/ the work a folder per job (flat, a test
   // beside each) with the shared handler/env at its top, supabase/ the migrations this app owns, scripts/ what is run by hand.
   jobs: {
@@ -111,7 +107,7 @@ const LAYOUTS: Record<string, Layout> = {
     ],
   },
   db: {
-    says: "packages/db keeps a folder per database with its migrations/ (D1, <database>/migrations/<number>_<what>.sql) and, in the move to Supabase, its migrations-pg/ (<database>/migrations-pg/<timestamp>_<what>.sql)",
+    says: "packages/db keeps a folder per schema with its migrations-pg/ (Supabase Postgres, <schema>/migrations-pg/<timestamp>_<what>.sql) and, until the cutover is verified, the D1 migrations/ they were converted from",
     allowed: [ROOT_FILE, /^[a-z]+\/migrations\/[^/]+$/u, /^[a-z]+\/migrations-pg\/\d{14}_[\da-z_]+\.sql$/u],
   },
 }
@@ -119,7 +115,7 @@ const LAYOUTS: Record<string, Layout> = {
 /** The workspace a path is in (`apps/medier`), or undefined for the repository's own files. */
 export function workspaceOf(path: string): string | undefined {
   const [group, name, ...rest] = path.split("/")
-  return (group === "apps" || group === "packages" || group === "workers") && name !== undefined && rest.length > 0 ? `${group}/${name}` : undefined
+  return (group === "apps" || group === "packages") && name !== undefined && rest.length > 0 ? `${group}/${name}` : undefined
 }
 
 /** The kind of a workspace, which says its layout. */
@@ -131,8 +127,7 @@ export function kindOf(workspace: string): string {
     "apps/jobs": "jobs",
   }
   if (special[workspace] !== undefined) return special[workspace]
-  if (workspace.startsWith("apps/")) return "astro"
-  return workspace.startsWith("workers/") ? "worker" : "package"
+  return workspace.startsWith("apps/") ? "astro" : "package"
 }
 
 /** Where every file of a workspace may go, its kind's layout and what the workspace keeps besides. */
@@ -149,18 +144,17 @@ export function layoutProblems(files: readonly string[]): Problem[] {
 
 /** A name that is not kebab-case but is the name a tool or a language asks for. */
 const NAMED_BY_OTHERS = [
-  // A dotfile or a dotfolder: `.gitignore`, `.dev.vars.example`, `.storybook`.
+  // A dotfile or a dotfolder: `.gitignore`, `.env.example`, `.storybook`.
   /^\.[\da-z-]+(?:\.[\da-z-]+)*$/u,
   // A route's parameter, Astro's: `[slug].astro`, `[file].html.ts`, `[...rest]`.
   /^\[(?:\.\.\.)?[a-z][\da-z-]*\](?:\.[\da-z]+)*$/u,
   // A document in capitals, as every tool looks for it: README.md, AGENTS.md, CLAUDE.md, SKILL.md.
   /^[A-Z]+(?:-[A-Za-z]+)*\.md$/u,
-  // Wrangler's migrations: a number and the change, `0001_init.sql`, as `wrangler d1 migrations create` names them.
+  // The D1 migrations kept as the record until cutover: a number and the change, `0001_init.sql`.
   /^\d{4}_[\da-z]+(?:_[\da-z]+)*\.sql$/u,
   // Supabase CLI migrations: a 14-digit timestamp followed by a snake_case change name.
   /^\d{14}_[\da-z]+(?:_[\da-z]+)*\.sql$/u,
-  // Cloudflare's static files and the stories' pictures, named by the tools that read and write them.
-  /^_headers$/u,
+  // The stories' pictures, named by the tool that reads and writes them.
   /^__screenshots__$/u,
 ]
 /** Python's modules are snake_case, and only that: a hyphen cannot be imported (PEP 8). */
@@ -182,16 +176,15 @@ export function nameProblems(files: readonly string[]): Problem[] {
   })
 }
 
-/** The files that are a lib: the work of an app, a Worker or a package, each of which has its test beside it. */
+/** The files that are a lib: the work of an app, a job or a package, each of which has its test beside it. */
 const LIB = [
   /^apps\/[^/]+\/src\/lib\/[^/]+\.tsx?$/u,
-  /^workers\/[^/]+\/src\/[^/]+\.ts$/u,
   /^apps\/jobs\/src\/(?:[\da-z-]+\/)?[^/]+\.ts$/u,
   /^packages\/(?:web|worker)\/src\/[^/]+\.ts$/u,
   /^packages\/designsystem\/src\/lib\/[^/]+\.tsx?$/u,
 ]
-/** What needs no test of its own: the tests, the test helpers (`testing.ts`), declarations, and an entry (`worker.ts`, a job's `run.ts`), which only wires the work. */
-const NO_TEST = /(?:\.test\.tsx?|\/testing\.ts|\.d\.ts|^workers\/[^/]+\/src\/worker\.ts|^apps\/jobs\/src\/[\da-z-]+\/run\.ts)$/u
+/** What needs no test of its own: the tests, the test helpers (`testing.ts`), declarations, and a job's entry (`run.ts`), which only wires the work. */
+const NO_TEST = /(?:\.test\.tsx?|\/testing\.ts|\.d\.ts|^apps\/jobs\/src\/[\da-z-]+\/run\.ts)$/u
 /** A line that exports something that runs: a file without one exports only types, and a type has nothing to test. */
 const RUNTIME_EXPORT = /^export (?!type\b|interface\b|declare\b)/mu
 

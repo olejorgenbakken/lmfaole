@@ -1,8 +1,8 @@
 name: check
 
 # What no single workspace's workflow covers, on every push: the lint of the whole repository (`npm run lint`, oxlintrc.json), the root scripts'
-# types and tests, the conventions every workspace, wrangler.jsonc and workflow keeps to (`scripts/conventions.test.ts`), and packages/worker's own
-# tests (the Workers' workflows run theirs with it).
+# types and tests, the conventions every workspace, vercel.json and workflow keeps to (`scripts/conventions.test.ts`), and packages/worker's own
+# tests (the jobs' workflow runs theirs with it).
 on:
   push:
   pull_request:

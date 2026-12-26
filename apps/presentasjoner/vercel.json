@@ -1,5 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "astro",
+  "rewrites": [
+    {
+      "source": "/presentasjoner",
+      "destination": "/"
+    },
+    {
+      "source": "/presentasjoner/(.*)",
+      "destination": "/$1"
+    }
+  ],
   "headers": [
     {
       "source": "/presentasjoner",

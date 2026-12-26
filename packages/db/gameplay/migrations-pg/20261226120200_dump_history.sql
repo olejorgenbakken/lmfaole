@@ -1,6 +1,6 @@
 -- gameplay in Supabase Postgres, converted from workers/activity/migrations/gameplay/0002_dump_history.sql (D1/SQLite).
 -- Schema-qualified throughout, so the file runs whatever the search path is. Types: epoch seconds are bigint (past 2038 included),
--- 0/1 flags are boolean, a stored day is date, REAL is double precision, and SQLite's COLLATE NOCASE keys become a unique index on
+-- 0/1 flags stay smallint, as the jobs bind them, a stored day is date, REAL is double precision, and SQLite's COLLATE NOCASE keys become a unique index on
 -- lower(...) beside the primary key (Postgres has no case-insensitive collation to put on a key). `raw` stays text: Trakt's JSON and
 -- Letterboxd's XML are read as they were given, and a cast at read time is guarded (apps/medier/src/lib/stored.ts).
 -- Idempotent on a fresh schema (create ... if not exists); it does not reshape a table that already exists differently.

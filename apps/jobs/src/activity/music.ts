@@ -20,7 +20,7 @@ export interface Options {
 const COLUMNS = ["album", "duration_ms", "spotify_id", "recording_mbid", "release_mbid", "artist_mbids", "client", "recording_msid", "inserted_at"]
 export const UPSERT = `INSERT INTO listens (listened_at, artist, track, ${COLUMNS.join(", ")})
 VALUES (?, ?, ?, ${COLUMNS.map(() => "?").join(", ")})
-ON CONFLICT (listened_at, artist, track) DO UPDATE SET ${COLUMNS.map((c) => `${c} = EXCLUDED.${c}`).join(", ")}
+ON CONFLICT (listened_at, lower(artist), lower(track)) DO UPDATE SET ${COLUMNS.map((c) => `${c} = EXCLUDED.${c}`).join(", ")}
 WHERE (${COLUMNS.map((c) => `listens.${c}`).join(", ")}) IS DISTINCT FROM (${COLUMNS.map((c) => `EXCLUDED.${c}`).join(", ")})`
 
 async function store(db: Database, listens: readonly Listen[]): Promise<void> {

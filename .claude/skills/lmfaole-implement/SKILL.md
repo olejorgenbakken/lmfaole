@@ -9,7 +9,7 @@ Work from the spec (**lmfaole-design**). If there is no spec, there is no change
 
 ## 1. Before the first line
 
-- Read the workspace's `AGENTS.md` and `README.md`. **Its rules beat the general ones**, and they are specific: which bindings it has,
+- Read the workspace's `AGENTS.md` and `README.md`. **Its rules beat the general ones**, and they are specific: which schema it reads,
   what it may never do, what to check before saying done.
 - Check whether what you are about to write is already in `packages/web` (an Astro app's setup) or `packages/worker` (a job's).
   **A change to shared setup is made there, not copied into an app.** Only what is the same in every one of them goes there; what one
@@ -35,27 +35,29 @@ Say what you are doing as you go: what you found, what you changed direction on,
 
 ## 3. An Astro app
 
-An app is a path of `lmfaole.party`, server-rendered on Workers, put together from `@lmfaole/web` and the design system.
+An app is a path of `lmfaole.party`, server-rendered on Vercel (its own project), put together from `@lmfaole/web` and the design system.
 
 - **Config:** `astro.config.ts` is `appConfig({ base: '/<name>' })` from `@lmfaole/web/config` - nothing else. `packages/web/src/apps.test.ts`
-  checks every app for it, for its tsconfig (`@lmfaole/web/tsconfig.app.json`), for its `wrangler.jsonc`, and for having the package's own
-  dependency versions.
+  checks every app for it, for its tsconfig (`@lmfaole/web/tsconfig.app.json`), for its `vercel.json` (the Astro framework, the rewrite
+  from its base to the built files, the security headers), and for having the package's own dependency versions.
 - **Addresses:** every address of the app's own goes through `import.meta.env.BASE_URL`, never a hard-coded `/…`; the origin is shared with
   the other apps and nothing may reach into their paths.
 - **Middleware:** `src/middleware.ts` is `secured(pageCache({ cacheable: cacheablePaths([...]) }))`. `secured` gives every answer of the
-  Worker the security headers; `pageCache` keeps the pages that are the same for every visitor in the edge's copy. What is the app's own
-  comes before them, in the app.
-- **Security headers:** `SECURITY_HEADERS` in `packages/web/src/headers.ts` is the one source. The app's `public/_headers` must say the
-  same for the built files, and its `src/headers.test.ts` calls `testHeadersFile` to prove it. A new header goes into both in one commit.
-- **Reading D1:** the app only ever reads - `SELECT`, never a write, never a migration. The shape is two files:
-  `src/lib/stored.ts` (pure: named columns in `SQL`, rows mapped by pure functions, a test with `node:sqlite` against the real migration)
-  and `src/lib/runtime.ts` (the Worker's end: `readOr(env['SITE'], 'what', storedThing, fallback)`). Columns are named one by one, so a
-  column added to a table is not published until it is listed. A missing table reads as no rows; anything else is logged and the fallback
-  is shown.
+  function the security headers; `pageCache` keeps the pages that are the same for every visitor in the CDN's copy (`s-maxage`). What is
+  the app's own comes before them, in the app.
+- **Security headers:** `SECURITY_HEADERS` in `packages/web/src/headers.ts` is the one source. The app's `vercel.json` must say the
+  same for the built files, and its `src/headers.test.ts` calls `testVercelHeaders` to prove it. A new header goes into both in one commit.
+- **Reading Supabase:** the app only ever reads - `SELECT`, never a write, never a migration, and only through the server-side
+  `SUPABASE_DB_URL`, never a browser key. The shape is two files: `src/lib/stored.ts` (pure: named columns in `SQL`, rows mapped by pure
+  functions, a test against the real migration) and `src/lib/runtime.ts` (`readOr({ schema: 'site', … }, 'what', storedThing, fallback)`
+  from `@lmfaole/web/db`). Columns are named one by one, so a column added to a table is not published until it is listed. A missing
+  table reads as no rows; anything else is logged and the fallback is shown.
 - **What a reader sees without data** is decided in the spec and written in `runtime.ts`: a checked-in snapshot, checked-in words, or no
   section. Never an error page for data that simply is not there yet.
-- **A new app** is `npm run new-app -- <name> --description "…"`: the app, its Worker and routes, a front page and a 404, the headers and
-  their test, the design system's skills, its docs, its workflow, and its row in the root `README.md`. Then `npm install` at the root.
+- **A new app** is `npm run new-app -- <name> --description "…"`: the app, its `vercel.json`, a front page and a 404, the headers and
+  their test, the design system's skills, its docs, its workflow, its row in the root `README.md` and a placeholder rewrite in
+  `apps/forside/vercel.json`. Then `npm install` at the root, and a Vercel project (root directory `apps/<name>`) whose real address
+  replaces the placeholder.
 
 ## 4. A job
 
@@ -69,8 +71,7 @@ An app is a path of `lmfaole.party`, server-rendered on Workers, put together fr
 - **A run:** `settle([...])` from `@lmfaole/worker/scheduled` waits for every part and fails the run when one failed, so Vercel's
   cron log shows it. `counted` counts the run's calls. Writes are idempotent (upserts keyed on the data, cursors in `state`), so a
   run repeated or late does no harm.
-- **The database** is `database(schema)` from `@lmfaole/worker/db`: Postgres in Supabase, `?` placeholders, one schema per former
-  D1 database. SQL is Postgres (`EXCLUDED.`, `IS DISTINCT FROM`), never SQLite spelling. Small state is `stateStore(db)` on the
+- **The database** is `database(schema)` from `@lmfaole/worker/db`: Postgres in Supabase, `?` placeholders, one schema per kind of data. SQL is Postgres (`EXCLUDED.`, `IS DISTINCT FROM`), never SQLite spelling. Small state is `stateStore(db)` on the
   schema's `state` table. Migrations a job owns are in `apps/jobs/supabase/migrations/`; a schema more than one thing uses lives
   in `packages/db`.
 - **Secrets** are env vars, named in `apps/jobs/.env.example` and its README, read through `src/env.ts` so a missing one fails the
@@ -85,9 +86,9 @@ An app is a path of `lmfaole.party`, server-rendered on Workers, put together fr
   `@lmfaole/web/testing`): an in-memory SQLite with the real migration files applied, translating the Postgres spelling a job
   writes, so a query that does not match the schema fails in the test.
 - **fetch** is `fakeFetch([[test, answer], …])`: a call no route matches fails the test, and `calls` is what was asked for.
-- **Security headers** are `testHeadersFile(new URL('../public/_headers', …), '/<base>/*')`.
+- **Security headers** are `testVercelHeaders(new URL('../vercel.json', …), '/<base>/(.*)')`.
 - The shared conventions have their own tests: `scripts/conventions.test.ts` (every workspace), `packages/web/src/apps.test.ts` (every
-  app), `packages/worker/src/conventions.test.ts`. When a check should hold for the next change too, it belongs in one of them.
+  app), `scripts/structure.test.ts` (where files belong). When a check should hold for the next change too, it belongs in one of them.
 
 ## 6. Style, and what to write down
 
@@ -101,9 +102,9 @@ An app is a path of `lmfaole.party`, server-rendered on Workers, put together fr
   write single quotes. `npm run format` is a commit of its own, never mixed into a change.
 - **Dependencies:** one range per dependency across the whole repository (`scripts/conventions.test.ts` checks it), nothing younger than
   seven days (`min-release-age=7`), and `packages/worker` has none at run time but the platform's own.
-- **Secrets** are never committed, never printed, never written to a file. A Worker's secrets stay on the Worker; what the deploy needs is
-  a repository secret. `apps/medier` lists every setting once in `src/lib/settings.ts`.
-- **Document in the same commit:** a new rule in the workspace's `AGENTS.md`; a new app, Worker or script in the root `README.md`'s table
+- **Secrets** are never committed, never printed, never written to a file. An app's or job's secrets are its Vercel project's
+  environment variables; the one repository secret is the backup workflow's `SUPABASE_DB_URL`. `apps/medier` lists every setting once in `src/lib/settings.ts`.
+- **Document in the same commit:** a new rule in the workspace's `AGENTS.md`; a new app, job or script in the root `README.md`'s table
   and the workspace's own `README.md`; the why in the code comment; what changed in the commit message.
 
 ## 7. Before you say it is done
@@ -114,8 +115,7 @@ Run the workspace's own list from its `AGENTS.md` - normally:
 npm test -w <workspace>
 npm run typecheck -w <workspace>
 npm run build -w <workspace>        # an app
-npm run preview -w <workspace>      # the Worker as it runs; look at the page, phone width too
-npx wrangler deploy --dry-run       # a Worker, from its directory
+npm run preview -w <workspace>      # the built app as it runs; look at the page, phone width too
 ```
 
 and before a push, at the root:
@@ -124,8 +124,8 @@ and before a push, at the root:
 npm run check                       # lint, typecheck, every test, the design system's skills
 ```
 
-A change in `packages/web` or `packages/worker` also runs the checks of every app or job that uses it. A change that touches
-Cloudflare resources also runs `npm run cf:audit`. Anything a reader sees also runs **designsystem-review**. Then **lmfaole-review**.
+A change in `packages/web` or `packages/worker` also runs the checks of every app or job that uses it. Deploying is Vercel's Git
+integration, never a step here or in CI. Anything a reader sees also runs **designsystem-review**. Then **lmfaole-review**.
 
 ## 8. Git
 

@@ -7,7 +7,7 @@
  *  column added later) is named in the output and left behind, never guessed at. Apply that migration first.
  *
  *  The connection is `SUPABASE_DB_URL` from the environment (never an argument, never printed): the Supabase pooler or direct URL,
- *  with `?sslmode=require`. It connects with `pg`, which `@lmfaole/web` carries for the apps; where it is not installed the script
+ *  with `?sslmode=require`. It connects with `postgres`, which `@lmfaole/web` carries for the apps; where it is not installed the script
  *  says so and stops, rather than carrying a driver of its own. `--dry-run` reads the dump and counts, and connects to nothing.
  *
  *  node scripts/import-site.ts <dump.sql|dump.sqlite> [--dry-run] */
@@ -214,32 +214,27 @@ interface PgClient {
 type AnyFunction = (...args: never[]) => unknown
 const isFunction = (value: unknown): value is AnyFunction => typeof value === "function"
 
-/** The `pg` driver, which `@lmfaole/web` carries; named here rather than depended on twice. */
+/** The `postgres` driver, which `@lmfaole/web` carries; named here rather than depended on twice. */
 async function connect(url: string): Promise<PgClient> {
   let loaded: unknown
   try {
-    // A variable specifier, so this typechecks before the foundation branch installs `pg` with `@lmfaole/web`.
-    const specifier: string = "pg"
+    const specifier: string = "postgres"
     loaded = await import(specifier)
   } catch {
-    throw new Error("the `pg` driver is not installed (it comes with @lmfaole/web); run `npm install` at the root first")
+    throw new Error("the `postgres` driver is not installed (it comes with @lmfaole/web); run `npm install` at the root first")
   }
-  const Client = isRecord(loaded) ? (loaded["Client"] ?? (isRecord(loaded["default"]) ? loaded["default"]["Client"] : undefined)) : undefined
-  if (!isFunction(Client)) throw new TypeError("the installed `pg` has no Client")
-  const client: unknown = Reflect.construct(Client, [{ connectionString: url }])
-  if (!isRecord(client) || !isFunction(client["connect"]) || !isFunction(client["query"]) || !isFunction(client["end"]))
-    throw new TypeError("the installed `pg` Client is not the shape this import uses")
-  const call = (name: string, args: readonly unknown[]): Promise<unknown> => {
-    const method = client[name]
-    return isFunction(method) ? Promise.resolve(Reflect.apply(method, client, args)) : Promise.reject(new TypeError(`pg Client has no ${name}`))
-  }
+  const factory = isRecord(loaded) ? (loaded["default"] ?? loaded) : undefined
+  if (!isFunction(factory)) throw new TypeError("the installed `postgres` is not callable")
+  const sql: unknown = Reflect.apply(factory, undefined, [url, { prepare: false, ssl: "require", max: 1 }])
+  if (!isFunction(sql) || !isRecord(sql)) throw new TypeError("the installed `postgres` is not the shape this import uses")
+  const unsafe = sql["unsafe"]
+  const end = sql["end"]
+  if (!isFunction(unsafe) || !isFunction(end)) throw new TypeError("the installed `postgres` has no unsafe/end")
   return {
-    connect: async () => {
-      await call("connect", [])
-    },
-    query: (text, params) => call("query", params === undefined ? [text] : [text, params]),
+    connect: async () => {},
+    query: (text, params) => Promise.resolve(Reflect.apply(unsafe, sql, params === undefined ? [text] : [text, [...params]])),
     end: async () => {
-      await call("end", [])
+      await Reflect.apply(end, sql, [])
     },
   }
 }

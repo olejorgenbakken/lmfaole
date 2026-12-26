@@ -1,7 +1,7 @@
 name: web
 
 # What every Astro app shares (`packages/web`, `@lmfaole/web`): tested and type-checked on every push that touches it, or what of an app its tests hold to
-# the conventions (`apps.test.ts`: each app's wrangler.jsonc, astro.config.ts, tsconfig.json and versions), and `npm run new-app`, which makes an app
+# the conventions (`apps.test.ts`: each app's vercel.json, astro.config.ts, tsconfig.json and versions), and `npm run new-app`, which makes an app
 # from it. The apps that use it are built by their own workflows.
 on:
   push:
@@ -11,7 +11,7 @@ on:
         packages/worker/**,
         scripts/new-app.ts,
         scripts/new-app.test.ts,
-        apps/*/wrangler.jsonc,
+        apps/*/vercel.json,
         apps/*/astro.config.ts,
         apps/*/tsconfig.json,
         apps/*/package.json,
@@ -25,7 +25,7 @@ on:
         packages/worker/**,
         scripts/new-app.ts,
         scripts/new-app.test.ts,
-        apps/*/wrangler.jsonc,
+        apps/*/vercel.json,
         apps/*/astro.config.ts,
         apps/*/tsconfig.json,
         apps/*/package.json,

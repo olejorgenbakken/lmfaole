@@ -2,7 +2,7 @@
   "name": "lmfaole",
   "private": true,
   "type": "module",
-  "description": "lmfaole's apps, jobs and design system in one repository, moving from Cloudflare to Vercel and Supabase",
+  "description": "lmfaole's apps, jobs and design system in one repository: Vercel for the apps and jobs, Supabase for the data",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -20,8 +20,6 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts",
     "skills:check": "npm run skills:check --workspaces --if-present",
     "hooks": "git config core.hooksPath .githooks",
-    "cf:audit": "node scripts/cf-audit.ts",
-    "rollout": "node scripts/rollout.ts",
     "new-app": "node scripts/new-app.ts"
   },
   "devDependencies": {

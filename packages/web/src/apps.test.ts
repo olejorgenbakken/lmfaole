@@ -60,7 +60,9 @@ for (const app of apps) {
       assert.ok(!has(app, 'wrangler.jsonc'), 'a moved app has no wrangler.jsonc')
       const vercel: unknown = JSON.parse(read(app, 'vercel.json'))
       assert.equal(field(vercel, 'framework'), 'astro', 'vercel.json: the Astro framework')
-      assert.deepEqual(vercelHeadersOf(app, `${base}/(.*)`), SECURITY_HEADERS, 'vercel.json: the security headers for the base')
+      // medier draws covers from the services themselves and keeps the analytics beacon, so its policy is its own
+      // (`apps/medier/src/lib/guard.ts`, held to its vercel.json by its own test); every other app takes the shared one.
+      if (app !== 'medier') assert.deepEqual(vercelHeadersOf(app, `${base}/(.*)`), SECURITY_HEADERS, 'vercel.json: the security headers for the base')
       // Astro writes the built files without the base, while every address carries it; the rewrite joins them (the root app needs none).
       if (base !== '') {
         const rewrites = list(field(vercel, 'rewrites')).map((one) => [field(one, 'source'), field(one, 'destination')])

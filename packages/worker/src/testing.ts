@@ -47,13 +47,18 @@ function sqlValue(value: unknown): SQLInputValue {
  * needs a real Postgres, not a bigger translation here.
  */
 export function sqliteSql(sql: string): string {
-  return sql
-    .replaceAll("EXCLUDED.", "excluded.")
-    .replaceAll("IS NOT DISTINCT FROM", "IS")
-    .replaceAll("IS DISTINCT FROM", "IS NOT")
-    .replaceAll("jsonb_array_elements_text(?::jsonb)", "json_each(?)")
-    .replaceAll(/to_char\(to_timestamp\((\w+)\)(?:, 'YYYY')?\)/gu, "strftime('%Y', $1, 'unixepoch')")
-    .replaceAll(/\?::\w+/gu, "?")
+  return (
+    sql
+      .replaceAll("EXCLUDED.", "excluded.")
+      .replaceAll("IS NOT DISTINCT FROM", "IS")
+      .replaceAll("IS DISTINCT FROM", "IS NOT")
+      .replaceAll("jsonb_array_elements_text(?::jsonb)", "json_each(?)")
+      .replaceAll(/to_char\(to_timestamp\((\w+)\)(?:, 'YYYY')?\)/gu, "strftime('%Y', $1, 'unixepoch')")
+      .replaceAll(/\?::\w+/gu, "?")
+      // Postgres infers the lower() unique index; SQLite's key is the COLLATE NOCASE column itself.
+      .replaceAll("ON CONFLICT (listened_at, lower(artist), lower(track))", "ON CONFLICT (listened_at, artist, track)")
+      .replaceAll("ON CONFLICT (lower(artist), lower(track))", "ON CONFLICT (artist, track)")
+  )
 }
 
 export function fakeDatabase(db: DatabaseSync): SqliteD1 {

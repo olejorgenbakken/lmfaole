@@ -1,8 +1,7 @@
 name: medier
 
-# Every push that touches the site is tested, type-checked and built; a push to main, or a manual run, is also deployed to Cloudflare Workers
-# (https://lmfaole.party/medier/). The steps are `astro-app.yml`'s. The site only reads the activity Worker's D1 databases, so nothing is fetched here
-# and the Worker has no secret: the two Cloudflare secrets the deploy uses are this repository's (`npm run settings:push`).
+# Every push that touches the site is tested, type-checked and built; deploying is Vercel's Git integration on the app's own project
+# (https://lmfaole.party/medier/). The steps are `astro-app.yml`'s. The site only reads the Supabase schemas music/watching/gameplay.
 on:
   push:
     paths: [apps/medier/**, packages/designsystem/**, packages/web/**, package-lock.json, .github/workflows/medier.yml, .github/workflows/astro-app.yml]
@@ -22,6 +21,3 @@ jobs:
     uses: ./.github/workflows/astro-app.yml
     with:
       app: apps/medier
-    secrets:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -64,7 +64,8 @@ async function page(n: number, options: LovesOptions): Promise<Page> {
   return { loves: (Array.isArray(track) ? track : [track]).flatMap(readLoved), totalPages: Number(at(lovedtracks, "@attr", "totalPages")) }
 }
 
-const LOVE = "INSERT INTO loves (artist, track, loved_at, track_mbid, artist_mbid, url) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (artist, track) DO NOTHING"
+const LOVE =
+  "INSERT INTO loves (artist, track, loved_at, track_mbid, artist_mbid, url) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (lower(artist), lower(track)) DO NOTHING"
 const STATE = "INSERT INTO state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
 
 /** The newest loves, page by page, until one is older than the newest stored. */

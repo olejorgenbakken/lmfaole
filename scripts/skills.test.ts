@@ -15,7 +15,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const SKILLS = join(ROOT, ".claude/skills")
 const DESIGNSYSTEM_SKILLS = join(ROOT, "packages/designsystem/.claude/skills")
 /** Where a path a skill names may start, so a word with a slash in it (`lmfaole.party/cv`, `max-age=0`) is not taken for a file. */
-const DIRECTORIES = ["apps/", "packages/", "workers/", "scripts/", ".github/", ".claude/"]
+const DIRECTORIES = ["apps/", "packages/", "scripts/", ".github/", ".claude/"]
 
 const skills = readdirSync(SKILLS, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -60,7 +60,7 @@ test("every file a skill names is in the repository", () => {
   const missing: string[] = []
   for (const name of skills) {
     for (const path of quoted(read(name))) {
-      // A pattern (`packages/web/src/*.ts`) or a stand-in for a name (`workers/<name>`) names no one file.
+      // A pattern (`packages/web/src/*.ts`) or a stand-in for a name (`apps/<name>`) names no one file.
       if (!DIRECTORIES.some((directory) => path.startsWith(directory)) || /[*<>\s…]/u.test(path)) continue
       if (!existsSync(join(ROOT, path))) missing.push(`${name}: ${path}`)
     }

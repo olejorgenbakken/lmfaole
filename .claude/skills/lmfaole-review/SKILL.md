@@ -27,11 +27,10 @@ spec, reconstruct the goal in one sentence and say so, so the owner can correct 
 npm run check                 # lint, typecheck, every workspace's tests, the design system's skills
 npm run build -w <workspace>  # what changed
 npm run format:check          # formatting, if the change is large or new files were added
-npm run cf:audit              # if any Cloudflare resource, binding or route changed
 ```
 
 A failing check is the first finding, and it is not reviewed around. Note which of these you actually ran; say so where you could not
-(no Docker for the visual tests, no API token for `cf:audit`).
+(no Docker for the visual tests).
 
 ## 3. The checklist
 
@@ -44,7 +43,7 @@ A failing check is the first finding, and it is not reviewed around. Note which 
 - Is anything here that two workspaces now each have? It belongs in `packages/web` or `packages/worker`.
 - Does a shared package branch on an app's name, or carry something only one app wants that no other could? That is a prop, an option
   or a slot, or it stays in the app.
-- Did a change to `packages/web` or `packages/worker` get checked against every app or Worker that uses it, not only its own tests?
+- Did a change to `packages/web` or `packages/worker` get checked against every app or job that uses it, not only its own tests?
 - Is there a `className`, `style` or stylesheet in an app? That is the design system's job (**designsystem-ui**).
 
 **Data**
@@ -55,17 +54,19 @@ A failing check is the first finding, and it is not reviewed around. Note which 
 - What does the page show when the data is not there? Is that the spec's answer, and is it tested?
 - Does any of the owner's private data, or an e-mail address, money, health or a home address, reach a public page?
 
-**Addresses and the Worker**
-- One address per page: the `base`, the routes in `wrangler.jsonc` and `import.meta.env.BASE_URL` all saying the same, no hard-coded
-  `/…`, no custom domain, no workers.dev address, nothing reaching into another app's path.
-- `wrangler.jsonc` as `packages/worker/src/conventions.ts` says, with the shared compatibility date; a cron only on `scheduler`.
+**Addresses and Vercel**
+- One address per page: the `base`, the rewrites and headers in `vercel.json`, `apps/forside`'s proxy rewrite and
+  `import.meta.env.BASE_URL` all saying the same, no hard-coded `/…`, no custom domain, nothing reaching into another app's path.
+- `vercel.json` as the conventions say (the Astro framework, the base rewrite, the security headers); a cron only in
+  `apps/jobs/vercel.json`, and no workflow that deploys (Vercel's Git integration does).
 - An old address replaced by a 301, not by a page kept alive.
 
 **Sources, limits and secrets**
-- Does an app fetch a host outside Cloudflare during a page request? It must not (525 on the zone, and there is no relay): the source is
-  copied into D1 by a scheduled Worker and read there, or the page links out.
-- Is a scheduled run's subrequest count still true, and under 50? The comment that states it must be updated with the change.
-- Any secret, key or token in the diff, in a test, in a log line, or in a comment? Any `.env`, `.dev.vars` or `*.json` of credentials
+- Does an app fetch an outside host during a page request? It must not: the source is copied into Supabase by a scheduled job and read
+  there, or the page links out.
+- Is a scheduled run's call count and duration still true, and inside the function's `maxDuration`? The comment that states it must be
+  updated with the change.
+- Any secret, key or token in the diff, in a test, in a log line, or in a comment? Any `.env` or `*.json` of credentials
   staged? Stop and say so before anything is pushed.
 - Is a new setting listed where that workspace lists its settings, and nowhere else?
 
@@ -88,7 +89,7 @@ A failing check is the first finding, and it is not reviewed around. Note which 
 - Does a file-top comment still describe the file after the change?
 
 **Documents, kept in step**
-- A new rule in the workspace's `AGENTS.md`; a new app, Worker, script or command in the root `README.md`'s table and the workspace's
+- A new rule in the workspace's `AGENTS.md`; a new app, job, script or command in the root `README.md`'s table and the workspace's
   `README.md`.
 - Does any document now say something the code no longer does? A stale rule is worse than none.
 - The commit message: `<workspace or area>: <what changed>`, one line, saying why where it is not obvious. It is the only record of this

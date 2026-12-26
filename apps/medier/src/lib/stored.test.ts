@@ -32,6 +32,8 @@ function fakeDatabase(fixtures: Record<string, Row[]>): { db: Database; asked: A
   const statement = (sql: string, params: readonly Param[] = []) => ({
     bind: (...values: Param[]) => statement(sql, values),
     all: async () => ({ results: rowsFor(sql, params) }),
+    run: async () => ({ results: rowsFor(sql, params) }),
+    first: async () => rowsFor(sql, params)[0] ?? null,
   })
   const db = {
     prepare: (sql: string) => statement(sql),

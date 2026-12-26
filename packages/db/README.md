@@ -56,15 +56,15 @@ Cutover, per schema, in this order (production keeps answering from D1 until the
 
 ```sh
 # 1. Apply the migrations: Supabase dashboard → SQL editor, each file in filename order
-#    (packages/db/music/migrations-pg/0001_init.sql, then 0002_dump_history.sql; likewise watching, gameplay).
-#    Or with psql:  psql "$DATABASE_URL" -f packages/db/music/migrations-pg/0001_init.sql  (and so on)
+#    (packages/db/music/migrations-pg/ in filename order; likewise watching, gameplay).
+#    Or with psql:  for f in packages/db/music/migrations-pg/*.sql; do psql "$SUPABASE_DB_URL" -f "$f"; done
 
 # 2. Export D1 and convert (scripts/import-d1-postgres.ts; its header is the whole story):
 npx wrangler d1 export music --remote --output music.sql
 node scripts/import-d1-postgres.ts music music.sql --out music-pg.sql
 #    likewise watching and gameplay. The counts are printed; check them against D1 before going on.
 
-# 3. Import: run music-pg.sql in the SQL editor, or psql "$DATABASE_URL" -f music-pg.sql.
+# 3. Import: run music-pg.sql in the SQL editor, or psql "$SUPABASE_DB_URL" -f music-pg.sql.
 #    Idempotent (on conflict do nothing): a re-run adds nothing, and does not update a row that changed since.
 #    Freeze the writer first, or re-export and use --replace for a clean re-import (it truncates first).
 

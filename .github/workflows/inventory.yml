@@ -1,8 +1,7 @@
 name: inventory
 
-# Build-only until the cutover in apps/inventory/README.md: the app still runs at inventory.lmfaole.party (Vercel), and
-# deploying here would take the lmfaole.party/inventory address before Supabase Auth allows it. At cutover Vercel
-# deploys it (apps/inventory/vercel.json) and this workflow stays the build check.
+# Tested, type-checked and built on every push that touches the app. Deploying is Vercel's Git integration on the inventory project
+# (apps/inventory/vercel.json; until the cutover in apps/inventory/README.md it still runs at inventory.lmfaole.party).
 on:
   push:
     paths: [apps/inventory/**, package-lock.json, .github/workflows/inventory.yml]

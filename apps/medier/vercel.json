@@ -1,5 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "astro",
+  "rewrites": [
+    {
+      "source": "/medier",
+      "destination": "/"
+    },
+    {
+      "source": "/medier/(.*)",
+      "destination": "/$1"
+    }
+  ],
   "headers": [
     {
       "headers": [

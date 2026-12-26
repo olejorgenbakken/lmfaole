@@ -1,30 +1,27 @@
 // What every workspace of the repository keeps to, so the shared setup (README «Shared setup») stays shared: each has `test` and `typecheck`, its
-// tsconfig reaches the shared strictness (`@lmfaole/worker/tsconfig.base.json`), a dependency named by more than one has the same range in each, each
-// `wrangler.jsonc` is as `@lmfaole/worker/conventions` says, and every workflow that deploys does it through the shared ones (`astro-app.yml` for an app; the jobs deploy through Vercel's git integration, so they have no deploy script). `KNOWN` holds what does not yet, each with why: it must stay exactly so, so a fix fails here until its line goes.
+// tsconfig reaches the shared strictness (`@lmfaole/worker/tsconfig.base.json`), a dependency named by more than one has the same range in each,
+// every app is a Vercel project (`vercel.json`, no `wrangler.jsonc` and no `workers/`), and no workflow deploys: Vercel's Git integration does,
+// so CI only builds and tests (the Astro apps through `astro-app.yml`, inventory and the jobs through their own workflows). `KNOWN` holds what
+// does not keep to it yet, each with why: it must stay exactly so, so a fix fails here until its line goes.
 import assert from "node:assert/strict"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
-import { basename, dirname, join, relative } from "node:path"
+import { dirname, join, relative } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
-import { parseJsonc, workerProblems, wranglerProblems } from "@lmfaole/worker/conventions"
+import { parseJsonc } from "@lmfaole/worker/conventions"
 import { field, isFields, list, text } from "@lmfaole/worker/json"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const BASE = "packages/worker/tsconfig.base.json"
-const REUSABLE = ["astro-app.yml"]
 
 /** What does not keep to the conventions yet, by what it is. */
 interface Known {
-  readonly tsconfigs: readonly string[]
   readonly looser: Readonly<Record<string, readonly string[]>>
   readonly ranges: Readonly<Record<string, readonly string[]>>
-  readonly wrangler: Readonly<Record<string, readonly string[]>>
-  readonly workflows: Readonly<Record<string, string>>
 }
 
 const KNOWN: Known = {
-  tsconfigs: [],
   looser: {
     // Still to do: 17 errors in the design system's components with it (an optional prop given `undefined`).
     "packages/designsystem/tsconfig.json": ["exactOptionalPropertyTypes"],
@@ -33,8 +30,6 @@ const KNOWN: Known = {
     // The design system type-checks with TypeScript 6 (`@typescript/typescript6`), which Storybook's and Vite's tooling read.
     typescript: ["packages/designsystem"],
   },
-  wrangler: {},
-  workflows: {},
 }
 
 const read = (path: string): string => readFileSync(join(ROOT, path), "utf8")
@@ -95,7 +90,7 @@ test("every tsconfig has the shared strictness", () => {
     "tsconfig.base.json",
   ]
   const looser = tsconfigs.filter((file) => !reachesBase(file))
-  assert.deepEqual(looser, KNOWN.tsconfigs, "these do not extend @lmfaole/worker/tsconfig.base.json (or what extends it)")
+  assert.deepEqual(looser, [], "these do not extend @lmfaole/worker/tsconfig.base.json (or what extends it)")
 })
 
 test("no tsconfig turns off what the shared one turns on", () => {
@@ -148,37 +143,30 @@ test("a dependency named by more than one workspace has the same range in each",
   assert.deepEqual(mismatches, KNOWN.ranges, "the workspaces whose range differs from the others'")
 })
 
-/** An app's base: Astro's `base`, Next.js's `basePath`; none is the origin's root. */
-function appBase(dir: string): string {
-  const site = ["astro.config.ts", "next.config.ts", "next.config.mjs"].find((file) => existsSync(join(ROOT, dir, file)))
-  if (site === undefined) return `/${basename(dir)}`
-  return /\bbase(?:Path)?: ['"]([^'"]*)['"]/u.exec(read(`${dir}/${site}`))?.[1] ?? ""
-}
-
-test("every wrangler.jsonc is as the conventions say", () => {
-  for (const dir of workspaces.filter((workspace) => existsSync(join(ROOT, workspace, "wrangler.jsonc")))) {
-    const config = parseJsonc(read(`${dir}/wrangler.jsonc`))
-    assert.ok(isFields(config), `${dir}/wrangler.jsonc is an object`)
-    const problems = dir.startsWith("workers/") ? workerProblems(config, basename(dir)) : wranglerProblems(config, appBase(dir))
-    assert.deepEqual(problems, KNOWN.wrangler[dir] ?? [], `${dir}/wrangler.jsonc`)
+test("every app is a Vercel project, and there is no workers/ and no wrangler.jsonc in an app", () => {
+  assert.ok(!existsSync(join(ROOT, "workers")), "workers/ is gone: the jobs are apps/jobs")
+  for (const dir of workspaces.filter((workspace) => workspace.startsWith("apps/"))) {
+    assert.ok(existsSync(join(ROOT, dir, "vercel.json")), `${dir}: no vercel.json`)
+    assert.ok(!existsSync(join(ROOT, dir, "wrangler.jsonc")), `${dir}: a wrangler.jsonc is left`)
   }
 })
 
-/** What a workflow deploys through astro-app.yml or worker.yml, or (for one in `KNOWN`) with its own steps; none where it deploys nothing. */
-function deploys(file: string): string | undefined {
-  const source = read(`.github/workflows/${file}`)
-  const call = /uses: \.\/\.github\/workflows\/astro-app\.yml\s+with:\s+app: (\S+)/u.exec(source)
-  if (call?.[1] !== undefined) return call[1]
-  if (!/wrangler deploy|npm run deploy/u.test(source)) return undefined
-  assert.ok(file in KNOWN.workflows, `${file} deploys with its own steps`)
-  return KNOWN.workflows[file] ?? ""
-}
-
-test("every workflow that deploys does it through astro-app.yml, and every app with a deploy script is deployed by one", () => {
-  const workflows = readdirSync(join(ROOT, ".github/workflows")).filter((file) => file.endsWith(".yml") && !REUSABLE.includes(file))
-  const deployed = new Set(workflows.map((file) => deploys(file)).filter((dir) => dir !== undefined))
-  for (const dir of workspaces.filter((workspace) => /^(?:apps|workers)\//u.test(workspace) && "deploy" in strings(workspace, "scripts")))
-    assert.ok(deployed.has(dir), `${dir} is deployed by no workflow`)
-  for (const [file, dir] of Object.entries(KNOWN.workflows))
-    assert.ok(deployed.has(dir) && workflows.includes(file), `${file} (KNOWN) is gone or no longer deploys`)
+test("no workflow deploys, and every app has one that only builds and tests it", () => {
+  const workflows = readdirSync(join(ROOT, ".github/workflows")).filter((file) => file.endsWith(".yml"))
+  for (const file of workflows) {
+    const source = read(`.github/workflows/${file}`)
+    assert.ok(!/wrangler deploy|CLOUDFLARE_/u.test(source), `${file} still deploys to Cloudflare`)
+  }
+  for (const dir of workspaces.filter((workspace) => workspace.startsWith("apps/"))) {
+    const name = dir.slice("apps/".length)
+    assert.ok(workflows.includes(`${name}.yml`), `${dir} has no workflow`)
+    // An Astro app's workflow is a caller of the shared build; inventory and the jobs keep their own.
+    if (existsSync(join(ROOT, dir, "astro.config.ts")))
+      assert.ok(
+        read(`.github/workflows/${name}.yml`).includes(`uses: ./.github/workflows/astro-app.yml
+    with:
+      app: ${dir}`),
+        `${name}.yml`,
+      )
+  }
 })

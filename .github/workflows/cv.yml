@@ -1,7 +1,7 @@
 name: cv
 
-# Every push that touches the app is tested, type-checked and built; a push to the default branch, or a manual run, is also deployed to
-# Cloudflare Workers (the Worker `work`, lmfaole.party/cv and lmfaole.party/cv/*). The steps are `astro-app.yml`'s.
+# Every push that touches the app is tested, type-checked and built; deploying is Vercel's Git integration on the app's own project
+# (lmfaole.party/cv, proxied by apps/forside's rewrites). The steps are `astro-app.yml`'s.
 on:
   push:
     paths:
@@ -41,4 +41,3 @@ jobs:
     uses: ./.github/workflows/astro-app.yml
     with:
       app: apps/cv
-    secrets: inherit
