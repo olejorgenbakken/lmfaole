@@ -6,7 +6,7 @@ import { brandAttributes } from '@lmfaole/designsystem/lib/brand'
 import { transitionAttributes } from '@lmfaole/designsystem/lib/motion'
 import { WebAnalytics } from '@lmfaole/designsystem/components/web-analytics'
 
-import { beaconToken } from '../lib/runtime'
+import { beaconToken } from '../lib/settings'
 
 interface Props {
   title: string
@@ -16,7 +16,7 @@ interface Props {
 }
 const { title, lead, documentTitle = title } = Astro.props
 const base = import.meta.env.BASE_URL
-// Cloudflare Web Analytics (`CF_BEACON_TOKEN`, public): drawn here, on the server, with no island (it is a plain script tag); nothing without a token, or on a page made ahead of time.
+// Web Analytics (`CF_BEACON_TOKEN` in the Vercel project's env, public): drawn here, on the server, with no island (it is a plain script tag); nothing without a token, or on a page made ahead of time.
 const beacon = Astro.isPrerendered ? '' : beaconToken()
 // The document and its frame are the apps' shared one (`@lmfaole/web`), with medier's own: the brand and the installed app's head. One page and no menu: the stream is the app.
 // With the brand's hue, a change of page is the browser's own view transition (`transitionAttributes()`; design system, «Motion» §9; no `ClientRouter`).

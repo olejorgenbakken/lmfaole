@@ -1,8 +1,8 @@
 /**
  * The one stream of the site: everything heard, watched and played in a month, as the design system's `Timeline` takes it. The address says which month
- * (`?for=2026-11`, this month by default) and, where it says one, which kind (`?type=musikk|film|tv|spill`); what D1 has of it (`stored.ts`) becomes one
+ * (`?for=2026-11`, this month by default) and, where it says one, which kind (`?type=musikk|film|tv|spill`); what the schemas have of it (`stored.ts`) becomes one
  * line per play, viewing or session, each linking out to the service it came from: Last.fm, Trakt, Letterboxd, Steam or RetroAchievements. There is no
- * page of our own for anything (a line says all the site says of it), and nothing is asked of a source: a picture is only one D1 already points to (the
+ * page of our own for anything (a line says all the site says of it), and nothing is asked of a source: a picture is only one the schemas already point to (the
  * Cover Art Archive's cover by the release, Letterboxd's poster, Steam's header by the app id); anything else keeps an empty frame, so every line's words
  * start at the same place. A film in both Trakt's history and Letterboxd's diary on the same day is Letterboxd's line, at Trakt's time. Pure, with a test.
  */

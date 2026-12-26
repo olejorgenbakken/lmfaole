@@ -1,45 +1,23 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 
-import { parseEnvFile, plan, SETTINGS } from './settings.ts'
+import { beaconToken, SETTINGS, settingValue } from './settings.ts'
 
-test('an env file is read as the sync tools write it', () => {
-  const values = parseEnvFile('# keys\nCLOUDFLARE_API_TOKEN=abc\nexport CLOUDFLARE_ACCOUNT_ID="c1d"\n  \nBROKEN LINE\nEMPTY=\n')
+test('every setting is a Vercel env var, and only the beacon token may reach a visitor', () => {
   assert.deepEqual(
-    [...values],
+    SETTINGS.map((setting) => [setting.name, setting.where, setting.public]),
     [
-      ['CLOUDFLARE_API_TOKEN', 'abc'],
-      ['CLOUDFLARE_ACCOUNT_ID', 'c1d'],
-      ['EMPTY', ''],
+      ['SUPABASE_URL', 'vercel', false],
+      ['SUPABASE_SERVICE_ROLE_KEY', 'vercel', false],
+      ['CF_BEACON_TOKEN', 'vercel', true],
     ],
   )
+  for (const setting of SETTINGS) assert.ok(!setting.name.startsWith('PUBLIC_'), setting.name)
 })
 
-test('push sets what it finds and names what it lacks; nothing else in the files is taken', () => {
-  const { set, missing } = plan(
-    SETTINGS,
-    new Map([
-      ['CLOUDFLARE_API_TOKEN', 't'],
-      ['LASTFM_API_KEY', 'not ours any more'],
-      ['CLOUDFLARE_ACCOUNT_ID', ''],
-    ]),
-  )
-  assert.deepEqual(
-    set.map(({ setting, value }) => [setting.name, value]),
-    [['CLOUDFLARE_API_TOKEN', 't']],
-  )
-  assert.deepEqual(
-    missing.map((setting) => setting.name),
-    ['CLOUDFLARE_ACCOUNT_ID'],
-  )
-})
-
-test('the site has no key of its own: the only settings are the two Cloudflare secrets the deploy uses', () => {
-  assert.deepEqual(
-    SETTINGS.map((setting) => [setting.name, setting.where]),
-    [
-      ['CLOUDFLARE_API_TOKEN', 'github'],
-      ['CLOUDFLARE_ACCOUNT_ID', 'github'],
-    ],
-  )
+test('a setting is read from the environment, and an unset one is empty, never a crash', () => {
+  assert.equal(settingValue('CF_BEACON_TOKEN', { CF_BEACON_TOKEN: 'abc' }), 'abc')
+  assert.equal(settingValue('CF_BEACON_TOKEN', {}), '')
+  assert.equal(beaconToken({ CF_BEACON_TOKEN: 'abc' }), 'abc')
+  assert.equal(beaconToken({}), '')
 })
