@@ -4,8 +4,8 @@ Presentasjonene mine på [lmfaole.party/presentasjoner/](https://lmfaole.party/p
 innholdet slide for slide (tekst, bilder, lenker og notater) og presentasjonen til nedlasting som PDF, PowerPoint eller HTML. Selve
 `.pptx`-filene fra foredragene og arbeidsgiver-malen er ikke med her, bare den generiske utgaven i `nedlasting/`. Alle lages i PowerPoint (`.pptx`).
 
-- Astro på Cloudflare Workers. Workeren heter `presentasjoner` og har rutene `lmfaole.party/presentasjoner` og `lmfaole.party/presentasjoner/*`
-  (`wrangler.jsonc`). `forside` eier `lmfaole.party/*`, men rutene her er mer spesifikke og vinner. Alt ligger under Astros `base` `/presentasjoner`.
+- Astro på Vercel. Alt ligger under Astros `base` `/presentasjoner`, på samme origin som de andre appene; ruten
+  `lmfaole.party/presentasjoner*` peker på Vercel-prosjektet ved cutover (se «Bøtta i Supabase»), ikke før.
 - Sidene bygges fra `content/` (forhåndsrendret): `/presentasjoner/` og `/presentasjoner/<mappe>/`. Bildene i `bilder/` blir med i bygget.
 - Diagrammene tegnes av designsystemet fra tallene i `presentasjon.json`, ikke lagret som bilder. `src/lib/chart.ts` velger formen etter
   designsystemets egne grenser, og `src/components/slide-charts.tsx` tegner den: tre til ti kategorier blir søyler (område der presentasjonen har
@@ -14,10 +14,11 @@ innholdet slide for slide (tekst, bilder, lenker og notater) og presentasjonen t
   sin egen («Vis tallene»). I den nedlastede fila, som ikke har den utvidelsen, er de med.
 - Hver presentasjon kan lastes ned i tre formater, alle under `/presentasjoner/<mappe>/<navnet på .pptx>` med formatets endelse
   (`src/lib/deck.ts`, `DOWNLOADS`). Bare presentasjoner som finnes i `content/` kan hentes, og hvert endepunkt sender bare sitt eget format.
-  - `.pdf` og `.pptx` ligger i repoet, i `content/<mappe>/nedlasting/`. `scripts/downloads.ts` (kjørt av `dev`, `build`, `preview` og `deploy`)
-    kopierer dem til `public/_nedlasting/<mappe>/` (git ignorerer kopien), så de følger med nettstedet som statiske filer. Workeren leser dem
-    gjennom `ASSETS` og sender dem som nedlasting (`src/lib/download.ts`). R2-bøtta `presentasjoner` (bindingen `FILES`) er bare reserve: det som
-    ikke finnes blant de statiske filene, hentes derfra, og det som mangler begge steder, får 404-siden.
+  - `.pdf` og `.pptx` ligger i repoet, i `content/<mappe>/nedlasting/`, og i Supabase Storage-bøtta `presentasjoner` under nøkkelen
+    `<mappe>/<filnavn>`. Endepunktet (`src/lib/download.ts`) sender ikke fila selv, men omdirigerer til Storage: til en signert URL det ber om
+    med service-role-nøkkelen (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` i Vercel-prosjektets env, bare på serveren; bøtta er privat), eller
+    til bøttas offentlige adresse om `PRESENTASJONER_PUBLIC_STORAGE_URL` er satt i stedet (`src/lib/storage.ts`). Er ingen av dem satt, eller
+    fila ikke er lastet opp ennå, får lenka 404-siden — som før, da fila manglet i R2.
   - `.html` lages i det svaret skrives (`src/pages/[slug]/[file].html.ts`): samme komponenter som siden (`src/components/talk-document.tsx`) og
     samme stilark, lagt inline, i én fil uten script. Bildene står som alt-tekst, slik videoene gjør, og diagrammene er tegnet ferdig.
     Skriftene hentes fra nettstedet, så åpnet fra disk brukes leserens egen skrift.
@@ -30,8 +31,8 @@ innholdet slide for slide (tekst, bilder, lenker og notater) og presentasjonen t
     appen har egen CSS og eget script (i fila, ikke på sidene). Uten script står alle slidene under hverandre.
     Knappen «Se som slideshow» står sist blant de fire i rail-en, og er den eneste som ikke er en nedlasting.
 - Ingen informasjonskapsler og ingen service worker.
-- Sikkerhetshodene står i `@lmfaole/web/headers` (Workerens svar) og `public/_headers` (de bygde filene). En test (`src/headers.test.ts`) passer på at de er like.
-- Astro-oppsettet, middlewarens sidecache, D1-lesingen, dokumentet, 404-siden, stilarket og tsconfig er felles for Astro-appene, i `packages/web` (`@lmfaole/web`).
+- Sikkerhetshodene står i `@lmfaole/web/headers` (serverens svar) og `vercel.json` (de bygde filene, `/presentasjoner` og `/presentasjoner/(.*)`). En test (`src/headers.test.ts`) passer på at de er like.
+- Astro-oppsettet (Vercel-adapteren), dokumentet, 404-siden, stilarket og tsconfig er felles for Astro-appene, i `packages/web` (`@lmfaole/web`).
 
 ## Struktur
 
@@ -41,7 +42,7 @@ content/<år>-<måned>-<tittel>/
   README.md           # fakta, tidsplan, kilder, kreditering (se maler/README-mal.md)
   bilder/             # bildene som brukes, og KREDITERING.md
 maler/                # README-mal.md, lmfaole-mal.pptx
-scripts/              # pptx_to_json.py, check.py, deck_outline.py, build_deck.py, deck_guard.py, export.sh
+scripts/              # pptx_to_json.py, check.py, deck_outline.py, build_deck.py, deck_guard.py, export.sh, upload-downloads.ts
 skills/               # skills for å lage presentasjoner
 presentasjon.schema.json
 src/                  # nettstedet
@@ -101,16 +102,42 @@ python3 -m venv /tmp/pptxvenv && /tmp/pptxvenv/bin/pip install python-pptx pillo
 scripts/export.sh <mappe>              # begge; eller --pptx / --pdf
 ```
 
-Skriptet (macOS, PowerPoint og `npx wrangler login`) lager et outline med `deck_outline.py`, bygger `.pptx`-en med `build_deck.py`, lagrer den
-som PDF gjennom PowerPoint (programmet er sandkasset og skriver bare i sin egen mappe), laster opp til `presentasjoner/<mappe>/` og rydder
-opp. Sett `PPTX_PYTHON` om python-pptx ligger et annet sted. Kjør det på nytt etter hver endring — til du har gjort det, gir knappene 404.
-Samme filer legges også i `content/<mappe>/nedlasting/` og tas med i git, så du kan åpne dem lokalt og se historikken. Der er `.pptx`-en vår generiske utgave, aldri den som ble holdt.
+Skriptet (macOS og Microsoft PowerPoint, som lager PDF-en) lager et outline med `deck_outline.py`, bygger `.pptx`-en med `build_deck.py`,
+lagrer den som PDF gjennom PowerPoint (programmet er sandkasset og skriver bare i sin egen mappe), legger begge i
+`content/<mappe>/nedlasting/` og laster dem opp til Storage-bøtta med `scripts/upload-downloads.ts` om `SUPABASE_URL` og
+`SUPABASE_SERVICE_ROLE_KEY` er satt i miljøet — ellers sier det fra, og opplastingen gjøres senere med:
 
-Den generiske utgaven og presentasjonen som ble holdt har samme filnavn, og R2-nøkkelen *er* det navnet, så en feil fil ville lagt
+```bash
+SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… npm run upload:downloads -- <mappe>   # eller uten mappe: alle
+npm run upload:downloads -- --dry-run                                          # hva som ville blitt lastet opp
+```
+
+Opplastingen er idempotent (samme nøkkel overskrives), så den kan kjøres på nytt etter hver endring — til den er kjørt, gir knappene 404.
+Sett `PPTX_PYTHON` om python-pptx ligger et annet sted. Samme filer legges også i `content/<mappe>/nedlasting/` og tas med i git, så du kan
+åpne dem lokalt og se historikken. Der er `.pptx`-en vår generiske utgave, aldri den som ble holdt.
+
+Den generiske utgaven og presentasjonen som ble holdt har samme filnavn, og Storage-nøkkelen *er* det navnet, så en feil fil ville lagt
 arbeidsgiverens mal på en offentlig adresse. To vakter hindrer det: skriptet bygger i en mappe det lager selv og laster opp nøyaktig de
-filene (det tar ingen sti), og `scripts/deck_guard.py` nekter en `.pptx` der temaet, malen, layoutene eller dokumentegenskapene nevner
-arbeidsgiveren, eller der en layout ikke finnes i vår egen mal. Den kan kjøres alene: `python3 scripts/deck_guard.py <fil> --template
-maler/lmfaole-mal.pptx`.
+filene (det tar ingen sti; `upload-downloads.ts` leser bare `content/<mappe>/nedlasting/`), og `scripts/deck_guard.py` nekter en `.pptx` der
+temaet, malen, layoutene eller dokumentegenskapene nevner arbeidsgiveren, eller der en layout ikke finnes i vår egen mal. Den kan kjøres
+alene: `python3 scripts/deck_guard.py <fil> --template maler/lmfaole-mal.pptx`.
+
+### Bøtta i Supabase (gjøres én gang, i dashboardet)
+
+Ingen nøkler finnes i repoet, og ingen skript her oppretter ressurser i kontoen — bøtta lages for hånd:
+
+1. Supabase-dashboardet → prosjektet → **Storage** → **New bucket**: navn `presentasjoner`, **Public bucket av** (privat; nedlasting går
+   gjennom signerte URL-er). Ingen filstørrelse- eller MIME-begrensninger trengs ut over standard; vil du sette dem, er det PDF og PPTX som
+   skal inn.
+2. **Project Settings → API**: kopier prosjektets URL og `service_role`-nøkkelen. Sett dem som miljøvariabler i Vercel-prosjektet
+   (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; Production, og Preview om en preview skal kunne laste ned). Nøkkelen går forbi
+   row-level security: den skal aldri ha `PUBLIC_`-prefiks og aldri inn i en fil her.
+   Alternativet, om bøtta heller skal være offentlig: skru på **Public bucket** i stedet, og sett
+   `PRESENTASJONER_PUBLIC_STORAGE_URL=https://<prosjekt>.supabase.co/storage/v1/object/public/presentasjoner` i Vercel — da holdes ingen nøkkel.
+3. Last opp filene som alt finnes: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… npm run upload:downloads` (alle mapper), og sjekk i
+   dashboardet at nøklene er `<mappe>/<filnavn>.pdf` og `.pptx`.
+4. Deploy en Vercel-preview og prøv begge nedlastingene og HTML-lenka før ruten flyttes. Produksjon svarer fra Cloudflare til dette er
+   verifisert; `lmfaole.party/presentasjoner*` peker på Vercel-prosjektet først da, og R2-bøtta beholdes til den nye ruten har gått noen dager.
 
 Malen lages for hånd i PowerPoints utformingsvisning — python-pptx kan fylle maler, ikke lage dem. 16:9, Atkinson Hyperlegible, fargene fra
 `theme.css`, og fire layouter som `deck_outline.py` bruker: `Forside`, `Skilleark`, `Innhold` og `Bilde`. Innholdslayouten bør krympe tekst
@@ -123,10 +150,11 @@ npm run dev          # astro dev, på http://localhost:4321/presentasjoner/
 npm test             # node --test og scripts/check.py
 npm run typecheck
 npm run build
-npm run preview      # bygger og kjører Workeren lokalt med wrangler dev
+npm run preview      # bygger og kjører den bygde siden lokalt
 ```
 
-Lokalt er R2-bøtta tom, så PDF- og PowerPoint-lenkene gir 404 (HTML-lenken virker, den lages av Workeren). For å prøve dem:
-`npx wrangler r2 object put presentasjoner/<mappe>/<tittel>.pdf --file <en pdf> --local` (og det samme med `.pptx`).
+Lokalt, uten `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` (eller `PRESENTASJONER_PUBLIC_STORAGE_URL`) i miljøet, gir PDF- og
+PowerPoint-lenkene 404-siden (HTML-lenka virker, den lages av serveren) — det er også svaret en besøkende får om env ikke er satt i Vercel.
+Med variablene satt (`.env.local`, gitignorert) omdirigerer de til Storage som i produksjon.
 
-Deploy skjer fra `.github/workflows/presentasjoner.yml` ved push til `main`.
+Deploy skjer fra Vercel-prosjektet for appen (root directory `apps/presentasjoner`) ved push til `main`, når cutover over er gjort.

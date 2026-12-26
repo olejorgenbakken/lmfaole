@@ -2,8 +2,8 @@ import type { Source } from '@lmfaole/designsystem/components/app-settings'
 
 /**
  * Where the stream comes from, once, at its foot, for `SourcesSettings`: each service a line links out to, with its mark where the design system has one,
- * what the stream has of it, and the credit its terms ask for. Nothing is asked of them when a page is drawn: the activity Worker copies what they have
- * to D1 every three hours, and the pictures are the services' own, at their own addresses.
+ * what the stream has of it, and the credit its terms ask for. Nothing is asked of them when a page is drawn: the activity job copies what they have
+ * to Supabase every three hours, and the pictures are the services' own, at their own addresses.
  */
 export const SOURCES: readonly Source[] = [
   {

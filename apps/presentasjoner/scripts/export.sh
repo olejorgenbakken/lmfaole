@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Builds the generic deck of a talk from content/<slug>/presentasjon.json and our own template, keeps it and a PDF of it in
-# content/<slug>/nedlasting/ (committed, and shipped with the site: scripts/downloads.ts) and also puts them in the R2 bucket
-# `presentasjoner` at `<slug>/<the .pptx's name>.<ending>`, the fallback the site reads (`/presentasjoner/<slug>/…`). The .pptx the talk was given from is never touched and never uploaded.
-# macOS with Microsoft PowerPoint (it makes the PDF), and wrangler logged in (`npx wrangler login`).
+# content/<slug>/nedlasting/ (committed) and also puts them in the Supabase Storage bucket `presentasjoner` at
+# `<slug>/<the .pptx's name>.<ending>`, which the site redirects downloads to (`/presentasjoner/<slug>/…`, src/lib/download.ts).
+# The .pptx the talk was given from is never touched and never uploaded.
+# macOS with Microsoft PowerPoint (it makes the PDF), and SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in the environment for the upload
+# (scripts/upload-downloads.ts; without them the files are kept in the repo and the upload is skipped with a note).
 #
 # Usage: scripts/export.sh <slug> [--pptx] [--pdf]        (no flag does both; <slug> is the folder in content/)
 #
@@ -90,12 +92,12 @@ cp "$pptx" "$here/content/$slug/nedlasting/$stem.pptx"
 if [ -n "$want_pdf" ]; then cp "$pdf" "$here/content/$slug/nedlasting/$stem.pdf"; fi
 echo "Lagret i repoet: apps/presentasjoner/content/$slug/nedlasting/"
 
-if [ -n "$want_pptx" ]; then
-  (cd "$here" && npx wrangler r2 object put "presentasjoner/$slug/$stem.pptx" --file "$pptx" \
-    --content-type application/vnd.openxmlformats-officedocument.presentationml.presentation --remote)
-  echo "Lastet opp: https://lmfaole.party/presentasjoner/$slug/$stem.pptx"
-fi
-if [ -n "$want_pdf" ]; then
-  (cd "$here" && npx wrangler r2 object put "presentasjoner/$slug/$stem.pdf" --file "$pdf" --content-type application/pdf --remote)
-  echo "Lastet opp: https://lmfaole.party/presentasjoner/$slug/$stem.pdf"
+# The upload is of exactly the files just kept in content/<slug>/nedlasting/ (upload-downloads.ts reads nothing else), so the guard
+# above still stands between the employer's template and the bucket.
+if [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+  (cd "$here" && node scripts/upload-downloads.ts "$slug")
+  echo "Lastet opp til Supabase Storage (presentasjoner/$slug/): https://lmfaole.party/presentasjoner/$slug/$stem.pdf"
+else
+  echo "SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY er ikke satt: filene er lagret i repoet, men ikke lastet opp."
+  echo "Last opp senere med: SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… npm run upload:downloads -- $slug"
 fi

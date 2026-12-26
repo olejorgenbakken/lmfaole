@@ -2,33 +2,30 @@
   "name": "medier",
   "private": true,
   "type": "module",
-  "description": "Musikk, film, TV og spill i én strøm: en side på Cloudflare Workers som leser D1 og lenker ut til Last.fm, Trakt, Letterboxd, Steam og RetroAchievements",
+  "description": "Musikk, film, TV og spill i én strøm: en side på Vercel som leser Supabase Postgres og lenker ut til Last.fm, Trakt, Letterboxd, Steam og RetroAchievements",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro build && wrangler dev",
-    "deploy": "astro build && wrangler deploy",
+    "preview": "astro build && astro preview",
     "test": "node --test",
     "typecheck": "tsc --noEmit",
     "skills": "designsystem-skills",
     "skills:check": "designsystem-skills --check",
-    "icons": "designsystem-app-icons --hue amber --glyph play --out public/icons/amber",
-    "settings:push": "node scripts/settings.ts push"
+    "icons": "designsystem-app-icons --hue amber --glyph play --out public/icons/amber"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.8",
     "@astrojs/react": "^7.1.2",
+    "@astrojs/vercel": "12.0.2",
     "@lmfaole/designsystem": "*",
     "@lmfaole/web": "*",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.5",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "tailwindcss": "^4.3.5",
-    "wrangler": "^4.164.0"
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

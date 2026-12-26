@@ -2,31 +2,30 @@
   "name": "presentasjoner",
   "private": true,
   "type": "module",
-  "description": "Presentasjonene mine på lmfaole.party/presentasjoner/: innholdet slide for slide, og hver som PDF",
+  "description": "Presentasjonene mine på lmfaole.party/presentasjoner/: innholdet slide for slide, og hver som PDF fra Supabase Storage",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node scripts/downloads.ts && astro dev",
-    "build": "node scripts/downloads.ts && astro build",
-    "preview": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "npm run build && astro preview",
     "test": "node --test && python3 scripts/check.py",
     "typecheck": "tsc --noEmit",
     "skills": "designsystem-skills",
-    "skills:check": "designsystem-skills --check"
+    "skills:check": "designsystem-skills --check",
+    "upload:downloads": "node scripts/upload-downloads.ts"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.8",
     "@astrojs/react": "^7.1.2",
+    "@astrojs/vercel": "12.0.2",
     "@lmfaole/designsystem": "*",
     "@lmfaole/web": "*",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.5",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "tailwindcss": "^4.3.5",
-    "wrangler": "^4.164.0"
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

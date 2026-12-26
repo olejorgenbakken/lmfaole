@@ -3,7 +3,7 @@
 
 Usage: deck_guard.py <deck.pptx> [--template maler/lmfaole-mal.pptx] [--word <word> ...]
 
-The generic deck and the deck the talk was given from have the same file name, and the R2 key is that name:
+The generic deck and the deck the talk was given from have the same file name, and the Storage key is that name:
 .gitignore guards git, not the bucket. So `export.sh` runs this on exactly the file it is about to upload.
 
 Two checks, and the second is the one that does not depend on a word list:
