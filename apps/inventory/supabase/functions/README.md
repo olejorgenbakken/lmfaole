@@ -1,6 +1,6 @@
 # Edge Functions
 
-In git: `collect-github-observability`, `sync-calendar`.
+In git: `collect-github-observability`, `sync-calendar`, `gmail-oauth-setup`.
 Deployed only (not in git — baseline debt, see `../BASELINE.md`):
 `sync-worker`, `sync-gmail`, `sync-letterboxd`, `sync-lastfm`,
 `sync-listenbrainz`, `check-finn-watchlist`, `enrich-*`.
@@ -61,3 +61,30 @@ $$);
 
 Calendar stays at 15 minutes: incremental sync-token calls are cheap and
 the function is idempotent per event.
+
+## gmail-oauth-setup deploy (one-time re-consent)
+
+The stored refresh token only covers `gmail.readonly` (sync-calendar gets
+403 insufficient scopes) and the OAuth app is in Testing (tokens expire
+~7 days). This function re-consents with both scopes and stores the token
+in Vault as `calendar_refresh_token` + `gmail_refresh_token`.
+
+1. Google Cloud console, project `olejorgen` → OAuth client: add redirect
+   URI exactly
+   `https://ltmvtfwthmztbehpvgyn.supabase.co/functions/v1/gmail-oauth-setup/callback`.
+   Publish the consent screen to Production (homepage
+   `https://lmfaole.party`, privacy `https://lmfaole.party/inventory/privacy`)
+   so the refresh token does not expire after 7 days.
+2. Edge Functions → Deploy new function → name `gmail-oauth-setup`, paste
+   `gmail-oauth-setup/index.ts`, JWT verification **off** (the function
+   guards itself: start requires `?key=<SYNC_WORKER_SECRET>`, callback
+   requires the HMAC `state` issued at start).
+3. Function secrets: `SUPABASE_DB_URL`, `GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET`, `SYNC_WORKER_SECRET`.
+4. Open, signed in to Google as the owner:
+   `https://ltmvtfwthmztbehpvgyn.supabase.co/functions/v1/gmail-oauth-setup?key=<SYNC_WORKER_SECRET>`
+   Approve both scopes; expect the "Ferdig" page (no token shown).
+5. Verify: next calendar job succeeds (`google_sync_state` calendar
+   `status='idle'`, inbox rows `provider='google_calendar'`), gmail jobs
+   stop failing on scope/quota. Optionally delete the function afterwards —
+   it is a setup tool, not a runtime dependency.
