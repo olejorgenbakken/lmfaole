@@ -122,6 +122,8 @@ const NAMED_BY_OTHERS = [
   /^[A-Z]+(?:-[a-z]+)*\.md$/u,
   // Wrangler's migrations: a number and the change, `0001_init.sql`, as `wrangler d1 migrations create` names them.
   /^\d{4}_[\da-z]+(?:_[\da-z]+)*\.sql$/u,
+  // Supabase CLI migrations: a 14-digit timestamp followed by a snake_case change name.
+  /^\d{14}_[\da-z]+(?:_[\da-z]+)*\.sql$/u,
   // Cloudflare's static files and the stories' pictures, named by the tools that read and write them.
   /^_headers$/u,
   /^__screenshots__$/u,
