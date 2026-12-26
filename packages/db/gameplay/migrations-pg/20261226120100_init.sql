@@ -55,7 +55,7 @@ create index if not exists achievements_by_time on gameplay.achievements (unlock
 create or replace view gameplay.sessions with (security_invoker = true) as
 with marked as (
   select *, case when at - lag(at) over (partition by source, game_id order by at) <= 11400 then 0 else 1 end as starts
-  from gameplay.play_events where baseline = false
+  from gameplay.play_events where baseline = 0
 ), numbered as (
   select *, sum(starts) over (partition by source, game_id order by at) as session from marked
 )
