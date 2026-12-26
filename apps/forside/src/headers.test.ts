@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { SECURITY_HEADERS } from '@lmfaole/web/headers'
+import { SPEED_INSIGHTS_SECURITY_HEADERS } from '@lmfaole/web/headers'
 
 import config from '../vercel.json' with { type: 'json' }
 
 test('vercel.json gives the built files the same security headers as the drawn answers', () => {
   assert.deepEqual(config.headers.map((rule) => rule.source).toSorted(), ['/(.*)'])
   for (const rule of config.headers)
-    assert.deepEqual(Object.fromEntries(rule.headers.map((header) => [header.key, header.value])), SECURITY_HEADERS, rule.source)
+    assert.deepEqual(Object.fromEntries(rule.headers.map((header) => [header.key, header.value])), SPEED_INSIGHTS_SECURITY_HEADERS, rule.source)
 })

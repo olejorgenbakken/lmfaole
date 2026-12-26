@@ -1,5 +1,6 @@
 import { defineMiddleware } from 'astro:middleware'
 
+import { secure, SPEED_INSIGHTS_SECURITY_HEADERS } from '@lmfaole/web/headers'
 import { pageCache, secured } from '@lmfaole/web/middleware'
 import { cacheablePaths } from '@lmfaole/web/page-cache'
 
@@ -9,11 +10,15 @@ import { canonicalUrl, movedTo } from './lib/moved-paths'
 const cached = pageCache({ cacheable: cacheablePaths(['/', '/ordliste']) })
 
 /** What the app answers itself (the pages drawn from Supabase, an old address, the 404) gets the security headers; a built page has them from `vercel.json`. */
-const page = secured(async (context, next) => {
-  const moved = movedTo(context.url.pathname)
-  if (moved !== null) return new Response(null, { status: 301, headers: { Location: moved, 'Cache-Control': 'public, max-age=3600' } })
-  return cached(context, next)
-})
+const page = secured(
+  async (context, next) => {
+    const moved = movedTo(context.url.pathname)
+    if (moved !== null) return new Response(null, { status: 301, headers: { Location: moved, 'Cache-Control': 'public, max-age=3600' } })
+    return cached(context, next)
+  },
+  // Speed Insights reports to vitals.vercel-insights.com; the drawn answers say the same as vercel.json.
+  (headers) => secure(headers, SPEED_INSIGHTS_SECURITY_HEADERS),
+)
 
 /** The site's one address first (`www.` to the bare name), for a built page too. */
 export const onRequest = defineMiddleware((context, next) => {

@@ -4,13 +4,24 @@
  * Nothing is loaded from another site, so everything is `'self'`; inline scripts and styles are Astro's islands and hydration. Pure.
  */
 
+const CONTENT_SECURITY_POLICY =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
-  'Content-Security-Policy':
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
+  'Content-Security-Policy': CONTENT_SECURITY_POLICY,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+}
+
+/**
+ * The same headers for an app with Vercel Speed Insights (forside, medier): its beacon reports to
+ * `vitals.vercel-insights.com`, so `connect-src` lets that one origin in and nothing else changes.
+ */
+export const SPEED_INSIGHTS_SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  ...SECURITY_HEADERS,
+  'Content-Security-Policy': CONTENT_SECURITY_POLICY.replace("connect-src 'self'", "connect-src 'self' https://vitals.vercel-insights.com"),
 }
 
 /** Sets the headers an answer does not already have: these, or an app's own (medier's policy lets in the analytics beacon). */

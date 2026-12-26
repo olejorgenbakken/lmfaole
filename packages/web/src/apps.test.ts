@@ -10,7 +10,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { parseJsonc, wranglerProblems } from './conventions.ts'
-import { SECURITY_HEADERS } from './headers.ts'
+import { SECURITY_HEADERS, SPEED_INSIGHTS_SECURITY_HEADERS } from './headers.ts'
 import { type Fields, field, isFields, list, text } from './json.ts'
 
 type Kind = 'dependencies' | 'devDependencies'
@@ -50,6 +50,10 @@ function vercelHeadersOf(app: string, source: string): Record<string, string> {
   )
 }
 
+/** The shared headers an app's `vercel.json` must say: the Speed Insights variant where the app reports to it. */
+const expectedHeaders = (app: string): Readonly<Record<string, string>> =>
+  '@vercel/speed-insights' in dependenciesOf(JSON.parse(read(app, 'package.json')), 'dependencies') ? SPEED_INSIGHTS_SECURITY_HEADERS : SECURITY_HEADERS
+
 for (const app of apps) {
   test(`${app}: where it runs, the Astro config and the tsconfig are the shared ones`, () => {
     const config = read(app, 'astro.config.ts')
@@ -61,8 +65,9 @@ for (const app of apps) {
       const vercel: unknown = JSON.parse(read(app, 'vercel.json'))
       assert.equal(field(vercel, 'framework'), 'astro', 'vercel.json: the Astro framework')
       // medier draws covers from the services themselves and keeps the analytics beacon, so its policy is its own
-      // (`apps/medier/src/lib/guard.ts`, held to its vercel.json by its own test); every other app takes the shared one.
-      if (app !== 'medier') assert.deepEqual(vercelHeadersOf(app, `${base}/(.*)`), SECURITY_HEADERS, 'vercel.json: the security headers for the base')
+      // (`apps/medier/src/lib/guard.ts`, held to its vercel.json by its own test); every other app takes the shared one,
+      // with the Speed Insights origin in `connect-src` where the app reports to it (forside; medier's own policy has it too).
+      if (app !== 'medier') assert.deepEqual(vercelHeadersOf(app, `${base}/(.*)`), expectedHeaders(app), 'vercel.json: the security headers for the base')
       // Astro writes the built files without the base, while every address carries it; the rewrite joins them (the root app needs none).
       if (base !== '') {
         const rewrites = list(field(vercel, 'rewrites')).map((one) => [field(one, 'source'), field(one, 'destination')])

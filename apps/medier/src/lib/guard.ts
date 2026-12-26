@@ -76,7 +76,8 @@ export interface ScriptOrigins {
  * and the page connects only to this site and to where the beacon reports. Pictures are not limited: the pictures are many sites' own.
  */
 export function contentSecurityPolicy(analytics: ScriptOrigins): string {
-  return `frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' ${analytics.script}; connect-src 'self' ${analytics.connect}`
+  // Speed Insights' beacon reports to vitals.vercel-insights.com, beside the analytics beacon.
+  return `frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' ${analytics.script}; connect-src 'self' https://vitals.vercel-insights.com ${analytics.connect}`
 }
 
 export const securityHeaders = (analytics: ScriptOrigins): Readonly<Record<string, string>> => ({

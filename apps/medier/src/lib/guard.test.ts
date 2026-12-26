@@ -41,7 +41,7 @@ test("the policy keeps what it shut, lets scripts come only from the site and th
     "object-src 'none'",
     "form-action 'self'",
     "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
-    "connect-src 'self' https://cloudflareinsights.com",
+    "connect-src 'self' https://vitals.vercel-insights.com https://cloudflareinsights.com",
   ])
     assert.ok(policy.includes(part), part)
   assert.ok(!policy.includes('img-src'))
