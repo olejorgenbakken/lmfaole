@@ -133,15 +133,15 @@ In order; each app's own README has its details, and an address moves only after
       (github_repos 4, github_items 476, the rest empty in D1) and `gameplay` 224, both converted and ready to run; `watching` only
       letterboxd 14 + state 3 (`watches` 3,141 still in D1); `music` not dumped yet (listens 150,971). R2 `listens-archive` holds
       2026-12-20 backups of all four. The last import run belongs immediately before the routes move, with the old writers frozen.
-- [ ] Supabase Storage: the presentasjoner PDFs uploaded (`apps/presentasjoner/README.md`), and the medier Firewall rate-limit rule set on
-      its Vercel project (its README).
+- [ ] Supabase Storage: private `presentasjoner` bucket created 2026-12-26; the PDFs still to upload (`apps/presentasjoner/README.md`).
+      The medier Firewall rate-limit rule is set on its Vercel project (2026-12-26).
 - [x] Vercel: a project per app created 2026-12-26 (`lmfaole-<app>`, root directory `apps/<name>`; inventory's is the repository root),
       Git integration on, region Stockholm, Ignored Build Step Automatic. Environment set 2026-12-26: `SUPABASE_DB_URL` on cv, forside,
       jobb, medier and jobs (after a database-password reset), `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` on presentasjoner,
       `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` on inventory. Still to set: `CF_BEACON_TOKEN` on medier and the jobs'
       secrets from `apps/jobs/.env.example`; `CRON_SECRET` must match the repository secret. design and festivaler need none.
-- [x] Jobs' schedules on Hobby: `.github/workflows/jobs-cron.yml` calls activity (3h), catalog (6h) and likes-sync (Mon) — needs the
-      repository secret `CRON_SECRET`, the same value as the lmfaole-jobs project's `CRON_SECRET` env var.
+- [x] Jobs' schedules on Hobby: `.github/workflows/jobs-cron.yml` calls activity (3h), catalog (6h) and likes-sync (Mon) — repository secret `CRON_SECRET` set 2026-12-26;
+      the lmfaole-jobs project's `CRON_SECRET` env var must hold the same value.
 - [x] `apps/forside/vercel.json`: destinations are the real `lmfaole-<app>.vercel.app` addresses. Still to check at cutover: forside's
       `/(.*)` headers scoped so they do not land on proxied answers (its README).
 - [ ] Inventory: Supabase Auth redirect URLs for `lmfaole.party/inventory` and the Vercel preview added 2026-12-26; login still to verify at the new address (its README).
