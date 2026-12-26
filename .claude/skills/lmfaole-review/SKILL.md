@@ -9,7 +9,7 @@ Report **findings with where and what to change**. Do not say «looks good»; sa
 rule, and ask about what is a judgement call rather than deciding it yourself.
 
 This skill reviews a change against *this repository's* decisions. Correctness bugs are `/code-review`; anything a person reads or
-looks at is **designsystem-review**. Run those too, not instead.
+looks at is **designsystem-review**, against the floor/reflex/finish tiers of **lmfaole-taste**. Run those too, not instead.
 
 ## 1. Know what you are reviewing
 

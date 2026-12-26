@@ -42,7 +42,7 @@ for (const pattern of list(field(manifest("."), "workspaces"))) {
 const quoted = (source: string): string[] => [...source.matchAll(/`([^`\n]+)`/gu)].map((match) => (match[1] ?? "").replace(/[.,;:)]+$/u, ""))
 
 test("there are skills for designing, building and reviewing a change", () => {
-  assert.deepEqual(skills, ["lmfaole-design", "lmfaole-implement", "lmfaole-review"])
+  assert.deepEqual(skills, ["lmfaole-design", "lmfaole-implement", "lmfaole-review", "lmfaole-taste"])
 })
 
 test("each skill has a header with its name and a description that says when to use it", () => {

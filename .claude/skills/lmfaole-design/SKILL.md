@@ -139,5 +139,5 @@ When the right answer is «this should not be built», say that with the reason,
 
 ## 6. Then
 
-Hand the spec to **lmfaole-implement**. Anything a person sees goes through **designsystem-ux** first and
+Hand the spec to **lmfaole-implement**. Anything a person sees goes through **lmfaole-taste** and **designsystem-ux** first and
 **designsystem-review** last. **lmfaole-review** checks the result against the spec and these rules before it is pushed.

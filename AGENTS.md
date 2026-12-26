@@ -23,3 +23,8 @@
   goal unambiguous, the spec), `lmfaole-implement` while building it, `lmfaole-review` before the push. Anything a person reads or looks at follows
   the design system's `designsystem-*` skills too. Ask rather than assume, and put what lasts in this file, the workspace's README or the commit
   message - never in a spec file of its own.
+- Taste is a core value, written in `.claude/skills/lmfaole-taste/`: built from the job, subtraction first, a floor
+  that never ships (contrast, focus, reduced motion, invented facts, dead controls), reflexes that need a reason
+  (eyebrows, tracked capitals, purple gradients, glass, emoji icons), reference before invention, one design system
+  with exact values, editorial diagrams and presentations, and verification in a real browser before done. No cloned
+  sites, no theme packs, no scroll-scrubbed landings, no external design tool as a dependency.

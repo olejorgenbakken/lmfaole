@@ -79,6 +79,7 @@ repository's own are `.claude/skills/`; they run in the order the work does:
 | --- | --- |
 | `lmfaole-design` | Before any code: read what is there, ask until the goal is unambiguous, write the spec. Which workspace, what is shared, where data lives, addresses, sources, schedules, limits, and what is deliberately not built |
 | `lmfaole-implement` | Building it: the shared packages an app and a job are made of, reading Supabase with a fallback, migrations, the pure-function-and-test style, comments and language, dependencies and secrets, the checks, committing to `main` |
+| `lmfaole-taste` | Whenever a person reads or looks at it: the core values against AI slop - built from the job, subtraction first, a floor that never ships, reference before invention, one design system, editorial diagrams, verified in a browser |
 | `lmfaole-review` | Before the push: what the machine checks, then the checklist it cannot - where the change went, what was stored, addresses, secrets, tests, and whether the documents and the commit message were kept in step |
 
 Anything a person reads or looks at follows the design system's skills as well (`packages/designsystem/.claude/skills/`, installed into
