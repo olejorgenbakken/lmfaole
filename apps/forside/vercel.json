@@ -4,59 +4,59 @@
   "rewrites": [
     {
       "source": "/cv",
-      "destination": "https://PLACEHOLDER-cv.vercel.app/cv"
+      "destination": "https://lmfaole-cv.vercel.app/cv"
     },
     {
       "source": "/cv/:path*",
-      "destination": "https://PLACEHOLDER-cv.vercel.app/cv/:path*"
+      "destination": "https://lmfaole-cv.vercel.app/cv/:path*"
     },
     {
       "source": "/jobb",
-      "destination": "https://PLACEHOLDER-jobb.vercel.app/jobb"
+      "destination": "https://lmfaole-jobb.vercel.app/jobb"
     },
     {
       "source": "/jobb/:path*",
-      "destination": "https://PLACEHOLDER-jobb.vercel.app/jobb/:path*"
+      "destination": "https://lmfaole-jobb.vercel.app/jobb/:path*"
     },
     {
       "source": "/design",
-      "destination": "https://PLACEHOLDER-design.vercel.app/design"
+      "destination": "https://lmfaole-design.vercel.app/design"
     },
     {
       "source": "/design/:path*",
-      "destination": "https://PLACEHOLDER-design.vercel.app/design/:path*"
+      "destination": "https://lmfaole-design.vercel.app/design/:path*"
     },
     {
       "source": "/festivaler",
-      "destination": "https://PLACEHOLDER-festivaler.vercel.app/festivaler"
+      "destination": "https://lmfaole-festivaler.vercel.app/festivaler"
     },
     {
       "source": "/festivaler/:path*",
-      "destination": "https://PLACEHOLDER-festivaler.vercel.app/festivaler/:path*"
+      "destination": "https://lmfaole-festivaler.vercel.app/festivaler/:path*"
     },
     {
       "source": "/medier",
-      "destination": "https://PLACEHOLDER-medier.vercel.app/medier"
+      "destination": "https://lmfaole-medier.vercel.app/medier"
     },
     {
       "source": "/medier/:path*",
-      "destination": "https://PLACEHOLDER-medier.vercel.app/medier/:path*"
+      "destination": "https://lmfaole-medier.vercel.app/medier/:path*"
     },
     {
       "source": "/presentasjoner",
-      "destination": "https://PLACEHOLDER-presentasjoner.vercel.app/presentasjoner"
+      "destination": "https://lmfaole-presentasjoner.vercel.app/presentasjoner"
     },
     {
       "source": "/presentasjoner/:path*",
-      "destination": "https://PLACEHOLDER-presentasjoner.vercel.app/presentasjoner/:path*"
+      "destination": "https://lmfaole-presentasjoner.vercel.app/presentasjoner/:path*"
     },
     {
       "source": "/inventory",
-      "destination": "https://PLACEHOLDER-inventory.vercel.app/inventory"
+      "destination": "https://lmfaole-inventory.vercel.app/inventory"
     },
     {
       "source": "/inventory/:path*",
-      "destination": "https://PLACEHOLDER-inventory.vercel.app/inventory/:path*"
+      "destination": "https://lmfaole-inventory.vercel.app/inventory/:path*"
     }
   ],
   "headers": [
