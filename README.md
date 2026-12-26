@@ -13,8 +13,8 @@ lmfaole's apps, workers and design system in one repository. Apps run on Cloudfl
 | `apps/forside` | The front page and `/kilder` (Astro on Workers) | lmfaole.party |
 | `apps/inventory` | Privat oversikt over kontoer, abonnementer, spill og strømmetjenester (React på Vercel, data og innlogging i Supabase; ikke flyttet over ennå, se appens README) | lmfaole.party/inventory |
 | `apps/jobb` | What I did on GitHub: the pull requests and issues I opened, a year at a time, each linking out to GitHub (Astro on Workers, D1 `site`) | lmfaole.party/jobb |
-| `apps/medier` | What I listen to, watch and play, in one stream that links out to each service (Astro on Workers, reads D1 only) | lmfaole.party/medier |
-| `apps/presentasjoner` | My talks, slide by slide with notes, and each as PDF from R2 (Astro on Workers; the content is `content/*/presentasjon.json`) | lmfaole.party/presentasjoner |
+| `apps/medier` | What I listen to, watch and play, in one stream that links out to each service (Astro on Vercel, reads the Supabase schemas `music`/`watching`/`gameplay` only) | lmfaole.party/medier |
+| `apps/presentasjoner` | My talks, slide by slide with notes, and each as PDF from Supabase Storage (Astro on Vercel; the content is `content/*/presentasjon.json`) | lmfaole.party/presentasjoner |
 | `workers/activity` | Listens, plays and viewings from ListenBrainz, Last.fm, Trakt, Letterboxd, Steam and RetroAchievements into D1, weekly backup to R2 | cron |
 | `workers/catalog` | Public GitHub (repos, PRs, issues, contribution calendar) into D1 `site` | cron |
 | `workers/likes-sync` | Spotify likes → Last.fm loves | cron |
@@ -113,6 +113,6 @@ What has to move, by coupling:
 | `workers/likes-sync` | Cron Worker, state in KV | Vercel Cron + function, state in Supabase |
 | `workers/scheduler` | The one Cron Trigger calling the others | Vercel Cron Jobs, one per schedule |
 | `packages/web`, `packages/worker` | Shared Astro/Worker setup, wrangler conventions | Shared Vercel setup; wrangler conventions retire with the last Worker |
-| `packages/db` | D1 migrations for `site` | Postgres migrations in Supabase |
+| `packages/db` | D1 migrations for `site`; Postgres migrations for `music`/`watching`/`gameplay` (`migrations-pg`) | Postgres migrations in Supabase |
 
 Open questions before data moves: the existing Supabase project is free tier and holds the personal inventory; whether the site data fits there in its own schemas or needs a second project (and what that costs) is decided before the first D1 export. D1 exports are SQLite dumps; schemas convert to Postgres, data imports once per database, and the app reads Supabase before its route moves.
