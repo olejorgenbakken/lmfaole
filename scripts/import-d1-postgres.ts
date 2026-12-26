@@ -21,7 +21,6 @@ import { readFileSync, writeFileSync } from "node:fs"
 import { DatabaseSync } from "node:sqlite"
 import { parseArgs } from "node:util"
 
-
 /** A table of a schema: its columns in migration order, and which of them were 0/1 flags in D1 and are boolean in Postgres. */
 export interface TableSpec {
   readonly columns: readonly string[]
@@ -35,7 +34,22 @@ export const SCHEMA_NAMES: readonly SchemaName[] = ["music", "watching", "gamepl
 /** The tables each schema imports, in an order that reads well in the output. Views (`gameplay.sessions`) are made by the migration. */
 export const SCHEMAS: Record<SchemaName, Record<string, TableSpec>> = {
   music: {
-    listens: { columns: ["listened_at", "artist", "track", "album", "duration_ms", "spotify_id", "recording_mbid", "release_mbid", "artist_mbids", "client", "recording_msid", "inserted_at"] },
+    listens: {
+      columns: [
+        "listened_at",
+        "artist",
+        "track",
+        "album",
+        "duration_ms",
+        "spotify_id",
+        "recording_mbid",
+        "release_mbid",
+        "artist_mbids",
+        "client",
+        "recording_msid",
+        "inserted_at",
+      ],
+    },
     undated_listens: { columns: ["source", "position", "artist", "track", "album", "mbid"] },
     loves: { columns: ["artist", "track", "loved_at", "track_mbid", "artist_mbid", "url"] },
     spotify_saved: { columns: ["spotify_id", "saved_at", "artist", "track", "album"] },
@@ -49,7 +63,9 @@ export const SCHEMAS: Record<SchemaName, Record<string, TableSpec>> = {
     state: { columns: ["key", "value"] },
   },
   watching: {
-    watches: { columns: ["id", "watched_at", "action", "type", "title", "year", "show", "season", "episode", "trakt_id", "show_trakt_id", "tmdb_id", "imdb_id", "raw"] },
+    watches: {
+      columns: ["id", "watched_at", "action", "type", "title", "year", "show", "season", "episode", "trakt_id", "show_trakt_id", "tmdb_id", "imdb_id", "raw"],
+    },
     ratings: { columns: ["type", "trakt_id", "rating", "rated_at", "title", "year", "raw"] },
     letterboxd: {
       columns: ["id", "kind", "watched_on", "title", "year", "rating", "rewatch", "liked", "tmdb_id", "review", "link", "poster", "published_at", "raw"],
@@ -62,7 +78,20 @@ export const SCHEMAS: Record<SchemaName, Record<string, TableSpec>> = {
     state: { columns: ["key", "value"] },
   },
   gameplay: {
-    games: { columns: ["source", "game_id", "name", "platform", "minutes", "last_played", "achievements_total", "achievements_earned", "achievements_checked", "updated_at"] },
+    games: {
+      columns: [
+        "source",
+        "game_id",
+        "name",
+        "platform",
+        "minutes",
+        "last_played",
+        "achievements_total",
+        "achievements_earned",
+        "achievements_checked",
+        "updated_at",
+      ],
+    },
     play_events: { columns: ["source", "game_id", "at", "minutes_total", "minutes_added", "baseline", "presence"], booleans: ["baseline"] },
     achievements: { columns: ["source", "achievement_id", "game_id", "title", "description", "points", "hardcore", "unlocked_at"], booleans: ["hardcore"] },
     game_log: { columns: ["id", "on_date", "title", "status", "hours", "platform", "source", "igdb_id", "note"] },
@@ -96,7 +125,17 @@ function cellOf(value: unknown): Value {
 export const BATCH = 500
 
 /** The inserts of one table, batched, each `on conflict do nothing` so the file can be run again. */
-export function insertStatements({ schema, table, spec, rows }: { schema: SchemaName; table: string; spec: TableSpec; rows: readonly (readonly Value[])[] }): string[] {
+export function insertStatements({
+  schema,
+  table,
+  spec,
+  rows,
+}: {
+  schema: SchemaName
+  table: string
+  spec: TableSpec
+  rows: readonly (readonly Value[])[]
+}): string[] {
   const booleans = new Set(spec.booleans ?? [])
   const head = `insert into ${schema}.${table} (${spec.columns.join(", ")}) values`
   const statements: string[] = []

@@ -29,9 +29,7 @@ export interface StorageEnv {
 }
 
 /** Where a key can be had: a signed URL to ask Storage for, or a public address to redirect to as it is. */
-export type StorageTarget =
-  | { kind: 'signed'; supabaseUrl: string; serviceRoleKey: string; key: string; file: string }
-  | { kind: 'public'; url: string }
+export type StorageTarget = { kind: 'signed'; supabaseUrl: string; serviceRoleKey: string; key: string; file: string } | { kind: 'public'; url: string }
 
 const trimmed = (value: string | undefined): string => (value ?? '').trim().replace(/\/+$/u, '')
 const encodedKey = (key: string): string => key.split('/').map(encodeURIComponent).join('/')

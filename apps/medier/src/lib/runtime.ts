@@ -15,8 +15,7 @@ import { needs, type StreamData, type StreamView, windowOf } from './stream.ts'
 export type Schema = 'music' | 'watching' | 'gameplay'
 
 /** A schema, or `fallback` where it cannot answer; a failure is logged by the schema's name. */
-const read = <T>(schema: Schema, ask: (db: Database) => Promise<T>, fallback: T): Promise<T> =>
-  readOr({ schema, what: `${schema}: the stream`, ask, fallback })
+const read = <T>(schema: Schema, ask: (db: Database) => Promise<T>, fallback: T): Promise<T> => readOr({ schema, what: `${schema}: the stream`, ask, fallback })
 
 /** What the view's month has of its kind, from each schema it needs. */
 export async function streamData(view: StreamView): Promise<StreamData> {

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { countsAgainstLimit, createLimiter, secure, visitorKey } from './guard.ts'
 
-test("a page counts against the limit, an old address too, a built file against none", () => {
+test('a page counts against the limit, an old address too, a built file against none', () => {
   assert.ok(countsAgainstLimit('/'))
   assert.ok(countsAgainstLimit('/musikk/album/a-b/'))
   assert.ok(!countsAgainstLimit('/_astro/client.abc123.js'))
@@ -25,7 +25,7 @@ test('the limiter allows so many pages a window for one address, then no more un
   assert.ok(limiter.allow('a', 60_000))
 })
 
-test("the visitor is the first forwarded address, else the real-ip header, else unknown", () => {
+test('the visitor is the first forwarded address, else the real-ip header, else unknown', () => {
   assert.equal(visitorKey(new Headers({ 'x-forwarded-for': '203.0.113.1, 10.0.0.1' })), '203.0.113.1')
   assert.equal(visitorKey(new Headers({ 'x-real-ip': '203.0.113.2' })), '203.0.113.2')
   assert.equal(visitorKey(new Headers()), 'unknown')
