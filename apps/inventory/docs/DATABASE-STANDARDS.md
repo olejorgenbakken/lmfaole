@@ -1,7 +1,7 @@
 # Database engineering standard
 
 **Status:** Required for all database, SQL, Supabase and data-contract changes  
-**Last reviewed:** 2026-12-25  
+**Last reviewed:** 2026-12-26  
 **Database baseline:** Supabase-managed PostgreSQL; verify the actual project major version before using version-specific features
 
 This document is the database implementation and review contract. PostgreSQL is the source of truth for data integrity and authorization. The browser is not a security boundary. Use current Supabase documentation and the installed CLI help before implementation; Supabase changes frequently.
@@ -12,6 +12,9 @@ This document is the database implementation and review contract. PostgreSQL is 
 - Treat the frontend as a presentation and interaction layer. Never rely on client-side filtering or hidden controls for authorization.
 - Define one authoritative owner for every persisted field and state transition. Avoid duplicated state across tables, RPCs and client caches.
 - Prefer relational tables and explicit constraints for durable business data. Use JSONB for genuinely variable/document-shaped attributes, not as a substitute for a relational schema.
+- Do not add generic catch-all columns (`data`, `content`, `payload`, `details`, `attributes`, `properties`, `extra`, `value`, `metadata`, `config` or `raw`, including suffixed variants such as `raw_payload`). Name every persisted field for its domain meaning. A free-text `notes` or `description` field is allowed only when people genuinely author prose there; it must not carry serialized records.
+- JSONB is allowed only for a documented variable-shape contract: immutable/source snapshots, webhook or queue envelopes, field-observation values, or genuinely open-ended dimensions. Keep it in a clearly named raw/ingestion/observability boundary, never as the primary representation of searchable business attributes. Extract stable fields into typed columns or child tables.
+- An exception must be narrow, justified in the migration comment, and added to the exact-table/column allowlist in `scripts/conventions.test.ts`. An exception is not permission to add another catch-all field.
 - Normalize by default. Denormalize only for a measured read/performance requirement, document the source of truth and provide a reliable update/reconciliation strategy.
 - Keep internal tables and implementation details in non-exposed schemas. Expose only reviewed tables, views and RPCs.
 - Use explicit contracts for RPC inputs/outputs and keep generated TypeScript database types synchronized with migrations and the live schema.
