@@ -170,3 +170,89 @@ test("no workflow deploys, and every app has one that only builds and tests it",
       )
   }
 })
+
+/** Exact legacy/technical exceptions: each stores a deliberately variable source envelope or operational value, not domain attributes. */
+const STRUCTURED_COLUMN_EXCEPTIONS = new Set([
+  "app_private.entity_external_ids.metadata",
+  "app_private.entity_relationships.metadata",
+  "app_private.external_event_inbox.payload",
+  "app_private.merge_log.before",
+  "app_private.metadata_observations.field_value",
+  "app_private.metadata_observations.raw_payload",
+  "app_private.metadata_observations.metadata",
+  "app_private.observability_collection_runs.metadata",
+  "app_private.observability_metric_catalog.metadata",
+  "app_private.observability_metric_samples.dimensions",
+  "app_private.observability_sources.capabilities",
+  "app_private.observability_sources.metadata",
+  "app_private.sync_jobs.payload",
+  "app_private.sync_jobs.result",
+  "app_private.sync_runs.details",
+  "app_private.sync_sources.config",
+  "app_private.tmdb_enrichment_queue.payload",
+  "gameplay.state.value",
+  "jobs.state.value",
+  "music.state.value",
+  "net._http_response.content",
+  "net._http_response.headers",
+  "net.http_request_queue.headers",
+  "public.achievement_definitions.metadata",
+  "public.books.metadata",
+  "public.finn_watchlist_matches.raw_metadata",
+  "public.game_titles.metadata",
+  "public.health_measurements.value",
+  "public.youtube_channels.metadata",
+  "watching.letterboxd.raw",
+  "watching.ratings.raw",
+  "watching.state.value",
+  "watching.watches.raw",
+])
+
+const GENERIC_COLUMN = /^(?:data|content|payload|details|attributes|properties|extra|value|metadata|config|raw)$|_(?:data|content|payload|attributes|properties|extra|value|metadata|config|raw)$/u
+const MIGRATION_ROOTS = ["supabase/migrations", "apps/inventory/supabase/migrations", "apps/jobs/supabase/migrations", "packages/db"]
+
+/** Find SQL files below the migration roots without depending on a shell or a generated file list. */
+function migrationFiles(dir: string): string[] {
+  if (!existsSync(join(ROOT, dir))) return []
+  return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`
+    if (entry.isDirectory()) {
+      if (entry.name === "migrations" || entry.name === "migrations-pg" || dir.endsWith("/migrations") || dir.endsWith("/migrations-pg") || dir === "packages/db")
+        return migrationFiles(path)
+      return []
+    }
+    return entry.isFile() && entry.name.endsWith(".sql") ? [path] : []
+  })
+}
+
+/** Generic field names are rejected in new DDL unless their exact legacy table/column is reviewed above. */
+function genericColumnsInMigration(path: string, source: string): string[] {
+  const violations: string[] = []
+  const tablePattern = /create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?(?:"?([a-z_][a-z0-9_]*)"?\\.)?"?([a-z_][a-z0-9_]*)"?\\s*\\(([\\s\\S]*?)\\);/giu
+  for (const match of source.matchAll(tablePattern)) {
+    const schema = match[1] ?? "public"
+    const table = match[2]
+    const body = match[3] ?? ""
+    for (const line of body.split("\\n")) {
+      const column = /^\\s*"?([a-z_][a-z0-9_]*)"?\\s+/iu.exec(line)?.[1]
+      if (column !== undefined && GENERIC_COLUMN.test(column) && !STRUCTURED_COLUMN_EXCEPTIONS.has(`${schema}.${table}.${column}`))
+        violations.push(`${path}: ${schema}.${table}.${column}`)
+    }
+  }
+  const alterPattern = /alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:"?([a-z_][a-z0-9_]*)"?\\.)?"?([a-z_][a-z0-9_]*)"?[\\s\\S]{0,160}?add\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?"?([a-z_][a-z0-9_]*)"?/giu
+  for (const match of source.matchAll(alterPattern)) {
+    const schema = match[1] ?? "public"
+    const table = match[2]
+    const column = match[3]
+    if (GENERIC_COLUMN.test(column) && !STRUCTURED_COLUMN_EXCEPTIONS.has(`${schema}.${table}.${column}`))
+      violations.push(`${path}: ${schema}.${table}.${column}`)
+  }
+  return violations
+}
+
+test("database migrations use domain-specific columns instead of generic catch-all fields", () => {
+  const violations = MIGRATION_ROOTS.flatMap((root) =>
+    migrationFiles(root).flatMap((path) => genericColumnsInMigration(path, read(path))),
+  )
+  assert.deepEqual(violations, [], "give each field a domain name; document a narrowly scoped raw/technical exception only when necessary")
+})
