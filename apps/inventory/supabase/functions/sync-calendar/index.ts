@@ -101,10 +101,20 @@ async function listEvents(token: string, syncToken: string | null): Promise<{ ev
   return { events, nextSyncToken }
 }
 
+// Constant-time compare so the secret cannot be probed byte by byte.
+const secretMatches = (given: string | null, expected: string): boolean => {
+  if (!given || given.length !== expected.length) return false
+  let diff = 0
+  for (let i = 0; i < expected.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i)
+  return diff === 0
+}
+
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
   const expected = Deno.env.get('SYNC_WORKER_SECRET')
-  if (expected && request.headers.get('x-sync-secret') !== expected) {
+  // The deployed sync-worker sends x-sync-worker-secret; manual invokes use
+  // x-sync-secret. Accept either, both checked against SYNC_WORKER_SECRET.
+  if (expected && !secretMatches(request.headers.get('x-sync-worker-secret'), expected) && !secretMatches(request.headers.get('x-sync-secret'), expected)) {
     return json({ error: 'unauthorized' }, 401)
   }
   const sql = postgres(required('SUPABASE_DB_URL'), { max: 1, prepare: false, idle_timeout: 5 })

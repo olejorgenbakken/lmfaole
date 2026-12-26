@@ -10,7 +10,8 @@ Deployed only (not in git — baseline debt, see `../BASELINE.md`):
 
 1. Edge Functions → Deploy new function → name `sync-calendar`, paste
    `sync-calendar/index.ts`, deploy. Keep JWT verification **off** (the
-   function checks `x-sync-secret` itself when `SYNC_WORKER_SECRET` is set).
+   function checks `x-sync-worker-secret` — what sync-worker sends — or
+   `x-sync-secret` itself when `SYNC_WORKER_SECRET` is set).
 2. Function secrets: `SUPABASE_DB_URL` (pooler), `GOOGLE_CLIENT_ID`,
    `GOOGLE_CLIENT_SECRET`, `SYNC_WORKER_SECRET` (same value the worker sends).
    Refresh token comes from Vault: `calendar_refresh_token`, else
