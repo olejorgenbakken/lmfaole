@@ -35,8 +35,10 @@ export interface SqliteD1 {
   batch(statements: SqliteStatement[]): Promise<BatchResult[]>
 }
 
-/** A bound value as SQLite takes it; Postgres refuses anything else too. */
+/** A bound value as SQLite takes it; Postgres refuses anything else too. A boolean flag is 0/1 here, as the D1
+ *  migrations the fake is made from store it; Postgres takes the boolean itself. */
 function sqlValue(value: unknown): SQLInputValue {
+  if (typeof value === "boolean") return value ? 1 : 0
   if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "bigint" || value instanceof Uint8Array) return value
   throw new TypeError(`not a value the database binds: ${String(value)}`)
 }

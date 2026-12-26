@@ -112,22 +112,7 @@ export async function syncLetterboxd(db: Database, { user, fetch, log = () => {}
     WHERE letterboxd.raw IS DISTINCT FROM EXCLUDED.raw`)
   await db.batch(
     entries.map((e) =>
-      upsert.bind(
-        e.id,
-        e.kind,
-        e.watchedOn,
-        e.title,
-        e.year,
-        e.rating,
-        e.rewatch ? 1 : 0,
-        e.liked ? 1 : 0,
-        e.tmdbId,
-        e.review,
-        e.link,
-        e.poster,
-        e.publishedAt,
-        e.raw,
-      ),
+      upsert.bind(e.id, e.kind, e.watchedOn, e.title, e.year, e.rating, e.rewatch, e.liked, e.tmdbId, e.review, e.link, e.poster, e.publishedAt, e.raw),
     ),
   )
   log(`letterboxd: ${entries.length} diary entries in the feed`)

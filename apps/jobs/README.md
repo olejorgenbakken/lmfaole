@@ -57,7 +57,7 @@ Optional overrides, with the values in code as defaults: `LISTENBRAINZ_USER`, `L
 - Two things the converted schemas must keep for that SQL to mean what it meant in D1: `music.listens` and `music.loves` keyed
   case-insensitively on `(artist, track)` (D1 had `COLLATE NOCASE`; in Postgres that is `citext` columns, so
   `ON CONFLICT (listened_at, artist, track)` still infers the key), and epoch seconds/counts as integers (bigint is read back as a
-  number by `@lmfaole/worker/db`; flags stay 0/1 integers, as the jobs bind them).
+  number by `@lmfaole/worker/db`; the flag columns the dumps made boolean — `baseline`/`hardcore`/`rewatch`/`liked` — are bound as booleans, the rest stay 0/1).
 - Schema `jobs` is new and this app's: `supabase/migrations/20261226120000_jobs_state.sql` makes `jobs.state` (key/value, RLS on
   with no policy, since a refresh token lives there and only the jobs' own connection should reach it).
 - The activity Worker's read-only API (`/music/stats` and friends on workers.dev) is kept as a library in `src/activity/api.ts`,

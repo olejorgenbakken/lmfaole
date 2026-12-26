@@ -74,7 +74,7 @@ function client(schema: string, url: string): Client {
   return made
 }
 
-/** A value a statement binds: what the jobs store (text, epoch seconds and counts, flags as 0/1, and none). Anything else is a
+/** A value a statement binds: what the jobs store (text, epoch seconds and counts, boolean flags, and none). Anything else is a
  *  mistake in the caller, said at bind time rather than by Postgres mid-batch. */
 type Value = string | number | boolean | null
 

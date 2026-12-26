@@ -82,11 +82,11 @@ function steamEvent({ event, stored, options }: Run, game: OwnedGame): Statement
   const before = stored.get(`steam:${id}`)
   const lastPlayed = game.rtime_last_played || null
   if (before === undefined)
-    return game.playtime_forever > 0 ? event.bind("steam", id, lastPlayed ?? options.now, game.playtime_forever, game.playtime_forever, 1, null) : null
+    return game.playtime_forever > 0 ? event.bind("steam", id, lastPlayed ?? options.now, game.playtime_forever, game.playtime_forever, true, null) : null
   const minutes = before.minutes ?? 0
   if (game.playtime_forever <= minutes) return null
   const at = lastPlayed !== null && lastPlayed > (before.last_played ?? 0) ? lastPlayed : options.now
-  return event.bind("steam", id, at, game.playtime_forever, game.playtime_forever - minutes, 0, null)
+  return event.bind("steam", id, at, game.playtime_forever, game.playtime_forever - minutes, false, null)
 }
 
 function steamGames(run: Run, owned: readonly OwnedGame[]): Part {
@@ -129,7 +129,7 @@ async function steamAchievements({ db, stored, options, achievement }: Run, owne
     const earned = (list ?? []).filter((unlock) => unlock.achieved === 1)
     for (const unlock of earned)
       writes.push(
-        achievement.bind("steam", `${id}/${unlock.apiname}`, id, unlock.name ?? unlock.apiname, unlock.description ?? null, null, 0, unlock.unlocktime),
+        achievement.bind("steam", `${id}/${unlock.apiname}`, id, unlock.name ?? unlock.apiname, unlock.description ?? null, null, false, unlock.unlocktime),
       )
     unlocks += earned.length
     writes.push(
@@ -150,7 +150,7 @@ async function retroGames({ stored, options, event, upsertGame }: Run, account: 
     const at = utc(game.LastPlayed)
     const before = stored.get(`ra:${id}`)
     if (before === undefined || at > (before.last_played ?? 0)) {
-      writes.push(event.bind("ra", id, at, null, null, 0, me.LastGameID === game.GameID ? me.RichPresenceMsg || null : null))
+      writes.push(event.bind("ra", id, at, null, null, false, me.LastGameID === game.GameID ? me.RichPresenceMsg || null : null))
       events++
     }
     writes.push(upsertGame.bind("ra", id, game.Title, game.ConsoleName, null, at, game.NumPossibleAchievements, game.NumAchieved, options.now))
@@ -171,7 +171,7 @@ async function retroUnlocks({ db, options, achievement }: Run, account: Account)
       unlock.Title,
       unlock.Description || null,
       unlock.Points,
-      unlock.HardcoreMode,
+      unlock.HardcoreMode !== 0,
       utc(unlock.Date),
     ),
   )
