@@ -68,6 +68,14 @@ describe("layouts", () => {
   test("what one workspace keeps besides its layout is its own", () => {
     assert.deepEqual(layoutProblems(["apps/presentasjoner/content/2026-talk/presentasjon.json"]), [])
     assert.equal(layoutProblems(["apps/cv/content/2026-talk/presentasjon.json"]).length, 1)
+    assert.deepEqual(
+      layoutProblems([
+        "apps/festivaler/supabase/config.toml",
+        "apps/festivaler/supabase/migrations/20261226103155_create_festival_catalogue_and_seed_2027.sql",
+      ]),
+      [],
+    )
+    assert.equal(layoutProblems(["apps/festivaler/supabase/seed.json"]).length, 1)
   })
 
   test("a Worker keeps a flat src/, its migrations and its scripts", () => {

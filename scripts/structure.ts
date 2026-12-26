@@ -48,6 +48,8 @@ const ASTRO: Layout = {
 const EXTRA: Record<string, RegExp[]> = {
   // The talks themselves, the PowerPoint template and the skills for writing a talk: what presentasjoner is made of, not code.
   "apps/presentasjoner": [/^content\//u, /^maler\/[^/]+$/u, /^skills\//u],
+  // The Supabase CLI config and migrations are owned by the festival app's separate catalogue database.
+  "apps/festivaler": [/^supabase\/config\.toml$/u, /^supabase\/migrations\/\d{14}_[\da-z_-]+\.sql$/u],
 }
 
 const LAYOUTS: Record<string, Layout> = {
