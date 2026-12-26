@@ -1,57 +1,35 @@
-// `runtime.ts` imports `cloudflare:workers`, which node cannot load, so it is not imported here: these tests hold what it is made of to what it
-// promises. The binding it reads is the Worker's, and its read (`readOr` over `stored.ts`) gives the database's items where it has them, and none
-// wherever it has not or cannot answer.
+// `runtime.ts` is the server's end: it reads the `site` schema in Supabase through `readOr` (`@lmfaole/web/db`), with no items wherever
+// the database has nothing or cannot answer. These tests hold it to that shape and to `readOr`'s fallback; the mapping of the rows
+// themselves is `stored.test.ts`, and there is no database to ask in a test.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import type { DatabaseSync } from 'node:sqlite'
+import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { parseJsonc } from '@lmfaole/web/conventions'
-import { readOr } from '@lmfaole/web/d1'
-import { field, list } from '@lmfaole/web/json'
-import { migratedSqlite, sqliteD1 as d1 } from '@lmfaole/web/testing'
+import { readOr } from '@lmfaole/web/db'
 
-import { type GithubItem, storedItems } from './stored.ts'
-import { windowOf } from './stream.ts'
+const RUNTIME = readFileSync(new URL('./runtime.ts', import.meta.url), 'utf8')
 
-const MIGRATIONS = new URL('../../../../packages/db/site/migrations/', import.meta.url)
-const WRANGLER: unknown = parseJsonc(readFileSync(new URL('../../wrangler.jsonc', import.meta.url), 'utf8'))
-const YEAR = windowOf(2025)
-
-const sqlite = (migrated = true): DatabaseSync => migratedSqlite(MIGRATIONS, migrated)
-
-/** The read `currentItems` makes, with the binding handed in instead of taken from the Worker's `env`. */
-const currentItems = (binding: unknown): Promise<GithubItem[]> =>
-  readOr({ binding, what: 'site: the items', ask: (db) => storedItems(db, YEAR.from, YEAR.to), fallback: [] })
-
-test('the binding runtime.ts reads (`SITE`) is the Worker’s D1 database `site`', () => {
-  assert.deepEqual(
-    list(field(WRANGLER, 'd1_databases'))
-      .filter((database) => field(database, 'binding') === 'SITE')
-      .map((database) => [field(database, 'database_name'), field(database, 'database_id')]),
-    [['site', 'e298167f-145e-41c9-ac11-0c74a80c6f43']],
-  )
+test('runtime.ts reads the site schema through readOr, with no Cloudflare binding', () => {
+  assert.ok(!RUNTIME.includes('cloudflare:workers'), 'no cloudflare:workers')
+  assert.ok(!RUNTIME.includes('@lmfaole/web/d1'), 'no D1 reading')
+  assert.match(RUNTIME, /from '@lmfaole\/web\/db'/u)
+  assert.match(RUNTIME, /schema: 'site'/u)
 })
 
-test('without a binding, before the migration and with an empty database, a year has no items', async () => {
-  for (const binding of [undefined, d1(sqlite(false)), d1(sqlite())]) assert.deepEqual(await currentItems(binding), [])
+test('the app is a Vercel project, not a Worker', () => {
+  assert.ok(existsSync(new URL('../../vercel.json', import.meta.url)), 'vercel.json')
+  assert.ok(!existsSync(new URL('../../wrangler.jsonc', import.meta.url)), 'no wrangler.jsonc')
 })
 
-test('what the database has is shown instead', async () => {
-  const db = sqlite()
-  db.prepare('INSERT INTO github_items (id, kind, repo, number, title, state, merged, created_at, closed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
-    1,
-    'pr',
-    'navikt/aksel',
-    1798,
-    'Ikon label og tekstendringer',
-    'closed',
-    1,
-    Date.parse('2025-02-09T13:00:00Z') / 1000,
-    null,
-  )
-  assert.deepEqual(
-    (await currentItems(d1(db))).map((item) => item.href),
-    ['https://github.com/navikt/aksel/pull/1798'],
-  )
+test('where the database cannot answer, the items fall back instead of failing', async () => {
+  const fallback = Symbol('fallback')
+  const answer = await readOr({
+    schema: 'site',
+    what: 'site: the items (test)',
+    ask: async () => {
+      throw new Error('no such table')
+    },
+    fallback,
+  })
+  assert.equal(answer, fallback)
 })

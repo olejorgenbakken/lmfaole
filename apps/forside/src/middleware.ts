@@ -5,10 +5,10 @@ import { cacheablePaths } from '@lmfaole/web/page-cache'
 
 import { canonicalUrl, movedTo } from './lib/moved-paths'
 
-/** The pages drawn with what D1 says (the front page, `/ordliste`) are kept at the edge for a few minutes; they read no query, so one copy serves every address of each. */
+/** The pages drawn with what Supabase says (the front page, `/ordliste`) say `s-maxage`, so a shared cache keeps them for a few minutes; they read no query, so one copy serves every address of each. */
 const cached = pageCache({ cacheable: cacheablePaths(['/', '/ordliste']) })
 
-/** What the Worker answers itself (the pages drawn from D1, an old address, the 404) gets the security headers; a built page has them from `public/_headers`. */
+/** What the app answers itself (the pages drawn from Supabase, an old address, the 404) gets the security headers; a built page has them from `vercel.json`. */
 const page = secured(async (context, next) => {
   const moved = movedTo(context.url.pathname)
   if (moved !== null) return new Response(null, { status: 301, headers: { Location: moved, 'Cache-Control': 'public, max-age=3600' } })

@@ -1,55 +1,35 @@
-// `runtime.ts` imports `cloudflare:workers`, which node cannot load, so it is not imported here: these tests hold what it is made of to
-// what it promises. The binding it reads is the Worker's, and the read it makes (`readOr` over `storedCv`, then the snapshot) gives the
-// database's CV where it has one and the checked-in snapshot wherever it has not or cannot answer.
+// `runtime.ts` is the server's end: it reads the `site` schema in Supabase through `readOr` (`@lmfaole/web/db`), with the snapshot wherever
+// the database has nothing or cannot answer. These tests hold it to that shape and to `readOr`'s fallback; the mapping of the rows
+// themselves is `stored.test.ts`, and there is no database to ask in a test.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import type { DatabaseSync } from 'node:sqlite'
+import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { parseJsonc } from '@lmfaole/web/conventions'
-import { readOr } from '@lmfaole/web/d1'
-import { field, listOf } from '@lmfaole/web/json'
-import { migratedSqlite, sqliteD1 as d1 } from '@lmfaole/web/testing'
+import { readOr } from '@lmfaole/web/db'
 
-import SNAPSHOT from '../data/cv.json' with { type: 'json' }
-import type { Cv } from './cv.ts'
-import { storedCv } from './stored.ts'
+const RUNTIME = readFileSync(new URL('./runtime.ts', import.meta.url), 'utf8')
 
-const MIGRATIONS = new URL('../../../../packages/db/site/migrations/', import.meta.url)
-const WRANGLER = parseJsonc(readFileSync(new URL('../../wrangler.jsonc', import.meta.url), 'utf8'))
-
-const sqlite = (migrated = true): DatabaseSync => migratedSqlite(MIGRATIONS, migrated)
-
-/** The read `currentCv` makes, with the binding handed in instead of taken from the Worker's `env`. */
-const currentCv = async (binding?: unknown): Promise<Cv> => (await readOr({ binding, what: 'site: the CV', ask: storedCv, fallback: null })) ?? SNAPSHOT
-
-test('the binding runtime.ts reads (`SITE`) is the Worker’s D1 database `site`', () => {
-  assert.deepEqual(
-    listOf(field(WRANGLER, 'd1_databases'), { binding: 'string', database_name: 'string' })
-      .filter((database) => database.binding === 'SITE')
-      .map((database) => database.database_name),
-    ['site'],
-  )
+test('runtime.ts reads the site schema through readOr, with no Cloudflare binding', () => {
+  assert.ok(!RUNTIME.includes('cloudflare:workers'), 'no cloudflare:workers')
+  assert.ok(!RUNTIME.includes('@lmfaole/web/d1'), 'no D1 reading')
+  assert.match(RUNTIME, /from '@lmfaole\/web\/db'/u)
+  assert.match(RUNTIME, /schema: 'site'/u)
 })
 
-test('without a binding, before the migration and with no CV in the database, the page is the snapshot', async () => {
-  assert.equal(await currentCv(), SNAPSHOT)
-  // Not a database at all (a binding of another kind under the name) is the same as none.
-  assert.equal(await currentCv({ fetch: () => null }), SNAPSHOT)
-  assert.equal(await currentCv(d1(sqlite(false))), SNAPSHOT)
-  assert.equal(await currentCv(d1(sqlite())), SNAPSHOT)
+test('the app is a Vercel project, not a Worker', () => {
+  assert.ok(existsSync(new URL('../../vercel.json', import.meta.url)), 'vercel.json')
+  assert.ok(!existsSync(new URL('../../wrangler.jsonc', import.meta.url)), 'no wrangler.jsonc')
 })
 
-test('a CV in the database is shown instead of the snapshot', async () => {
-  const db = sqlite()
-  db.exec(`INSERT INTO cv_person (id, navn, tittel, arbeidsgiver, sted) VALUES (1, 'Navn fra D1', 'Utvikler', 'Fremtind', 'Oslo');
-    INSERT INTO cv_employer (id, navn, sted) VALUES (1, 'Fremtind', 'Oslo');
-    INSERT INTO cv_position (id, arbeidsgiver_id, fra, til, aar, tittel) VALUES (1, 1, '2024-05-01', NULL, 2024, 'Frontend-utvikler');`)
-  const cv = await currentCv(d1(db))
-  assert.notEqual(cv, SNAPSHOT)
-  assert.equal(cv.person?.navn, 'Navn fra D1')
-  assert.deepEqual(
-    cv.employers.map((employer) => employer.navn),
-    ['Fremtind'],
-  )
+test('where the database cannot answer, the CV falls back instead of failing', async () => {
+  const fallback = Symbol('fallback')
+  const answer = await readOr({
+    schema: 'site',
+    what: 'site: the CV (test)',
+    ask: async () => {
+      throw new Error('no such table')
+    },
+    fallback,
+  })
+  assert.equal(answer, fallback)
 })

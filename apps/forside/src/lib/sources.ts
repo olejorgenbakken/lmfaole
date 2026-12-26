@@ -53,7 +53,14 @@ export const SOURCES: readonly { app: AppId; sources: readonly Source[] }[] = [
   {
     app: 'music',
     sources: [
-      { label: 'ListenBrainz', href: 'https://listenbrainz.org', kind: 'api', note: 'hele lyttehistorikken, lagret i D1', when: STORED, schedule: ACTIVITY },
+      {
+        label: 'ListenBrainz',
+        href: 'https://listenbrainz.org',
+        kind: 'api',
+        note: 'hele lyttehistorikken, lagret i databasen',
+        when: STORED,
+        schedule: ACTIVITY,
+      },
       {
         label: 'Last.fm',
         href: 'https://www.last.fm',
@@ -77,8 +84,22 @@ export const SOURCES: readonly { app: AppId; sources: readonly Source[] }[] = [
   {
     app: 'film',
     sources: [
-      { label: 'Trakt', href: 'https://trakt.tv', kind: 'api', note: 'filmer jeg har sett, lagret i D1', when: `${SHOWN}, og ${STORED}`, schedule: ACTIVITY },
-      { label: 'Letterboxd', href: 'https://letterboxd.com', kind: 'api', note: 'dagboka mi, via RSS-feeden, lagret i D1', when: STORED, schedule: ACTIVITY },
+      {
+        label: 'Trakt',
+        href: 'https://trakt.tv',
+        kind: 'api',
+        note: 'filmer jeg har sett, lagret i databasen',
+        when: `${SHOWN}, og ${STORED}`,
+        schedule: ACTIVITY,
+      },
+      {
+        label: 'Letterboxd',
+        href: 'https://letterboxd.com',
+        kind: 'api',
+        note: 'dagboka mi, via RSS-feeden, lagret i databasen',
+        when: STORED,
+        schedule: ACTIVITY,
+      },
       { label: 'TMDB', href: 'https://www.themoviedb.org', kind: 'register', note: 'fakta, plakater og besetning', when: SHOWN, schedule: null },
     ],
   },
@@ -89,7 +110,7 @@ export const SOURCES: readonly { app: AppId; sources: readonly Source[] }[] = [
         label: 'Trakt',
         href: 'https://trakt.tv',
         kind: 'api',
-        note: 'episoder og serier jeg har sett, lagret i D1',
+        note: 'episoder og serier jeg har sett, lagret i databasen',
         when: `${SHOWN}, og ${STORED}`,
         schedule: ACTIVITY,
       },
@@ -103,7 +124,7 @@ export const SOURCES: readonly { app: AppId; sources: readonly Source[] }[] = [
         label: 'Steam',
         href: 'https://store.steampowered.com',
         kind: 'api',
-        note: 'biblioteket, spilletid og achievements, lagret i D1',
+        note: 'biblioteket, spilletid og achievements, lagret i databasen',
         when: `${SHOWN}, og ${STORED}`,
         schedule: ACTIVITY,
       },
@@ -111,7 +132,7 @@ export const SOURCES: readonly { app: AppId; sources: readonly Source[] }[] = [
         label: 'RetroAchievements',
         href: 'https://retroachievements.org',
         kind: 'api',
-        note: 'spill i emulator og achievements for dem, lagret i D1',
+        note: 'spill i emulator og achievements for dem, lagret i databasen',
         when: `${SHOWN}, og ${STORED}`,
         schedule: ACTIVITY,
       },

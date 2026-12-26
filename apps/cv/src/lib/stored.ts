@@ -1,24 +1,26 @@
 /**
- * The CV from the D1 database `site` (read through `@lmfaole/web/d1`), in the same shape as the snapshot `src/data/cv.json` (`cv.ts`), read by named columns, so a column added to a
+ * The CV from the `site` schema in Supabase Postgres (read through `@lmfaole/web/db`; unqualified tables, because `readOr`'s schema is the search path), in the same shape as the snapshot `src/data/cv.json` (`cv.ts`), read by named columns, so a column added to a
  * table is not published until it is listed here (the person's source and the day it was fetched never are). As the old monorepo's `/api/cv.json` did:
  * education after primary school only (the grunnskole rows say where the owner grew up), each project inside the role it was done in, and the employers
  * ordered by their newest role. Pure but for the database that is passed in.
  */
 
-import { type Database, num, readAll, type Row, str } from '@lmfaole/web/d1'
+import { type Database, num, readAll, type Row, str } from '@lmfaole/web/db'
 
 import type { Cv, Education, Employer, Person, Project, Role } from './cv.ts'
 
+// Postgres, not SQLite: `ILIKE`, because its `LIKE` is case-sensitive where SQLite's was not, and `NULLS LAST` on every `fra DESC`,
+// because Postgres puts NULLs first there where SQLite put them last. `commit_at` is cast to float8: a bigint reaches the driver as text.
 export const SQL = {
   person: 'SELECT navn, tittel, arbeidsgiver, sted FROM cv_person ORDER BY id LIMIT 1',
   employers: 'SELECT id, navn, sted FROM cv_employer ORDER BY id',
-  positions: 'SELECT id, arbeidsgiver_id, aar, fra, til, tittel, beskrivelse FROM cv_position ORDER BY fra DESC, id DESC',
-  education: "SELECT aar, fra, til, grad, institusjon, beskrivelse FROM cv_education WHERE grad NOT LIKE 'Grunnskole%' ORDER BY fra DESC, id DESC",
+  positions: 'SELECT id, arbeidsgiver_id, aar, fra, til, tittel, beskrivelse FROM cv_position ORDER BY fra DESC NULLS LAST, id DESC',
+  education: "SELECT aar, fra, til, grad, institusjon, beskrivelse FROM cv_education WHERE grad NOT ILIKE 'Grunnskole%' ORDER BY fra DESC NULLS LAST, id DESC",
   // The latest commit is `workers/catalog`'s, which keeps only a public repository's.
   projects: `SELECT project.stilling_id, project.aar, project.fra, project.til, project.navn, project.tittel, project.url, project.beskrivelse,
-      latest.repo AS commit_repo, latest.sha AS commit_sha, latest.message AS commit_message, latest.committed_at AS commit_at
+      latest.repo AS commit_repo, latest.sha AS commit_sha, latest.message AS commit_message, latest.committed_at::float8 AS commit_at
     FROM cv_project AS project LEFT JOIN github_project_commits AS latest ON latest.repo = project.repo
-    ORDER BY project.fra DESC, project.id DESC`,
+    ORDER BY project.fra DESC NULLS LAST, project.id DESC`,
   links: 'SELECT navn, url FROM cv_link ORDER BY id',
 } as const
 
