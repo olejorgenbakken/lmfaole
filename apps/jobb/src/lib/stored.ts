@@ -1,19 +1,19 @@
 /**
- * What `/jobb/` reads from the D1 database `site` (through `@lmfaole/web/d1`): the pull requests and issues the owner opened on GitHub in one year, as
+ * What `/jobb/` reads from the `site` schema in Supabase Postgres (through `@lmfaole/web/db`; unqualified tables, because `readOr`'s schema is the search path): the pull requests and issues the owner opened on GitHub in one year, as
  * `workers/catalog` keeps them in `github_items` (one row per item, its key GitHub's own id). Only the columns the page shows are named, and a row that cannot
  * make a GitHub address is left out: `repo` goes into a URL, so it is held to the same pattern as `apps/forside`'s before it does. Pure but for the database;
  * it never writes and never asks GitHub.
  */
 
-import { type Database, num, readAll, type Row, str } from '@lmfaole/web/d1'
+import { type Database, num, readAll, type Row, str } from '@lmfaole/web/db'
 
-/** More than a year has ever had; a year past it shows its newest this many, so a page stays within what a reader scrolls and a Worker draws. */
+/** More than a year has ever had; a year past it shows its newest this many, so a page stays within what a reader scrolls and a server draws. */
 export const YEAR_LIMIT = 1000
 
 export const SQL = {
-  /** What the owner opened from `?` up to `?` (seconds), newest first; the id breaks a tie, so the order is the same on every read. */
-  year: `SELECT id, kind, repo, number, title, state, merged, created_at, closed_at FROM github_items
-    WHERE created_at >= ? AND created_at < ? ORDER BY created_at DESC, id DESC LIMIT ${YEAR_LIMIT}`,
+  /** What the owner opened from `$1` up to `$2` (epoch seconds, bigint columns), newest first; the id breaks a tie, so the order is the same on every read. Ids and times are cast to float8: a Postgres bigint reaches the driver as text, and epoch seconds and GitHub ids are exact in a double. */
+  year: `SELECT id::float8 AS id, kind, repo, number, title, state, merged, created_at::float8 AS created_at, closed_at::float8 AS closed_at FROM github_items
+    WHERE created_at >= $1 AND created_at < $2 ORDER BY created_at DESC, id DESC LIMIT ${YEAR_LIMIT}`,
 } as const
 
 /** A pull request or an issue the owner opened, with its address on GitHub. */

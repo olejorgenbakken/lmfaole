@@ -10,8 +10,8 @@ import type { TimelineEvent, TimelineTone } from '@lmfaole/designsystem/lib/time
 import type { GithubItem } from './stored.ts'
 
 /**
- * The first year there is anything to show: `GITHUB_FIRST_YEAR` of `workers/catalog` (its `wrangler.jsonc`), the year it refreshes from. Written here rather
- * than read, since the app has none of the Worker's variables; «Eldre» stops at it.
+ * The first year there is anything to show: `GITHUB_FIRST_YEAR` of `workers/catalog`, the year it refreshes from. Written here rather
+ * than read, since the app has none of the catalog's variables; «Eldre» stops at it.
  */
 export const FIRST_YEAR = 2018
 

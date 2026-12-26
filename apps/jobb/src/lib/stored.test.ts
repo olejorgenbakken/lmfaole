@@ -1,43 +1,79 @@
+// The mapping (`itemOf`, `itemsOf`) and the query's shape. There is no SQLite stand-in any more: the database is Postgres, so the query
+// is held to the Postgres it must be ($n placeholders, bigint casts) and its rows are handed to the pure mapping here.
 import assert from 'node:assert/strict'
-import type { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 
-import { isMissingTable } from '@lmfaole/web/d1'
-import { migratedSqlite, sqliteD1 as d1 } from '@lmfaole/web/testing'
+import type { Row } from '@lmfaole/web/db'
 
-import { itemOf, storedItems } from './stored.ts'
+import { itemOf, itemsOf, SQL, YEAR_LIMIT } from './stored.ts'
 
-/** The database's own migrations, so the query is tried against the table as it is. */
-const MIGRATIONS = new URL('../../../../packages/db/site/migrations/', import.meta.url)
-
-const sqlite = (migrated = true): DatabaseSync => migratedSqlite(MIGRATIONS, migrated)
 const at = (iso: string): number => Date.parse(iso) / 1000
 
-const YEAR_2025 = [new Date('2025-01-01T00:00:00Z'), new Date('2026-01-01T00:00:00Z')] as const
+/** A year's rows as the query returns them, newest first: `workers/catalog`'s, GitHub's id, merged as 0 or 1, times in epoch seconds. */
+const YEAR_2025: Row[] = [
+  {
+    id: 4,
+    kind: 'issue',
+    repo: 'navikt/aksel',
+    number: 2000,
+    title: 'Dokumentasjon mangler',
+    state: 'closed',
+    merged: 0,
+    created_at: at('2025-11-30T12:00:00Z'),
+    closed_at: at('2025-12-01T12:00:00Z'),
+  },
+  {
+    id: 3,
+    kind: 'pr',
+    repo: 'fremtind/jokul',
+    number: 4101,
+    title: 'Fiks kontrasten',
+    state: 'closed',
+    merged: 0,
+    created_at: at('2025-06-01T10:00:00Z'),
+    closed_at: at('2025-06-03T10:00:00Z'),
+  },
+  {
+    id: 2,
+    kind: 'issue',
+    repo: 'fremtind/jokul',
+    number: 4100,
+    title: 'Feil kontrast i knapp',
+    state: 'open',
+    merged: 0,
+    created_at: at('2025-06-01T09:00:00Z'),
+    closed_at: null,
+  },
+  {
+    id: 7,
+    kind: 'pr',
+    repo: 'navikt/aksel/../../evil',
+    number: 3,
+    title: 'Ikke en adresse',
+    state: 'open',
+    merged: 0,
+    created_at: at('2025-03-01T00:00:00Z'),
+    closed_at: null,
+  },
+  {
+    id: 1,
+    kind: 'pr',
+    repo: 'navikt/aksel',
+    number: 1798,
+    title: 'Ikon label og tekstendringer',
+    state: 'closed',
+    merged: 1,
+    created_at: at('2025-02-09T13:00:00Z'),
+    closed_at: at('2025-02-10T08:00:00Z'),
+  },
+]
 
-/** As `workers/catalog` writes them: GitHub's id, `pr` or `issue`, GitHub's state, merged as 0 or 1, times in seconds. */
-function seeded(): DatabaseSync {
-  const db = sqlite()
-  const items = db.prepare('INSERT INTO github_items (id, kind, repo, number, title, state, merged, created_at, closed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-  items.run(1, 'pr', 'navikt/aksel', 1798, 'Ikon label og tekstendringer', 'closed', 1, at('2025-02-09T13:00:00Z'), at('2025-02-10T08:00:00Z'))
-  items.run(2, 'issue', 'fremtind/jokul', 4100, 'Feil kontrast i knapp', 'open', 0, at('2025-06-01T09:00:00Z'), null)
-  items.run(3, 'pr', 'fremtind/jokul', 4101, 'Fiks kontrasten', 'closed', 0, at('2025-06-01T10:00:00Z'), at('2025-06-03T10:00:00Z'))
-  items.run(4, 'issue', 'navikt/aksel', 2000, 'Dokumentasjon mangler', 'closed', 0, at('2025-11-30T12:00:00Z'), at('2025-12-01T12:00:00Z'))
-  // Another year, on each side of it.
-  items.run(5, 'pr', 'lmfaole/lmfaole', 1, 'Første', 'closed', 1, at('2024-12-31T22:00:00Z'), at('2025-01-02T00:00:00Z'))
-  items.run(6, 'pr', 'lmfaole/lmfaole', 2, 'Andre', 'open', 0, at('2026-01-01T00:00:00Z'), null)
-  // A repository that is not one: it would change the address it goes into.
-  items.run(7, 'pr', 'navikt/aksel/../../evil', 3, 'Ikke en adresse', 'open', 0, at('2025-03-01T00:00:00Z'), null)
-  return db
-}
-
-test('before the migration the database cannot answer, and an empty one has nothing', async () => {
-  await assert.rejects(storedItems(d1(sqlite(false)), ...YEAR_2025), (error) => isMissingTable(error))
-  assert.deepEqual(await storedItems(d1(sqlite()), ...YEAR_2025), [])
+test('an empty year has nothing', () => {
+  assert.deepEqual(itemsOf([]), [])
 })
 
-test('a year is what was opened in it, newest first, one row per item, each with its address on GitHub', async () => {
-  const items = await storedItems(d1(seeded()), ...YEAR_2025)
+test('a year is what was opened in it, newest first, one row per item, each with its address on GitHub', () => {
+  const items = itemsOf(YEAR_2025)
   assert.deepEqual(
     items.map((item) => [item.id, item.state, item.href]),
     [
@@ -83,4 +119,12 @@ test('only a pull request is merged; a merged one is never open, and an open one
   assert.equal(itemOf(row)?.state, 'closed')
   assert.equal(itemOf({ ...row, kind: 'pr', state: 'open' })?.state, 'merged')
   assert.equal(itemOf({ ...row, state: 'open', merged: 0 })?.closedAt, null)
+})
+
+test('the query is Postgres: $n placeholders for the year, the bigint id and times cast, newest first with the id breaking ties', () => {
+  assert.ok(!SQL.year.includes('?'), SQL.year)
+  assert.match(SQL.year, /created_at >= \$1 AND created_at < \$2/u)
+  assert.match(SQL.year, /id::float8 AS id/u)
+  assert.match(SQL.year, /created_at::float8 AS created_at, closed_at::float8 AS closed_at/u)
+  assert.match(SQL.year, new RegExp(`ORDER BY created_at DESC, id DESC LIMIT ${YEAR_LIMIT}$`, 'u'))
 })

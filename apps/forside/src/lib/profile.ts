@@ -1,4 +1,4 @@
-// What the pages say: the owner, and the head content of each page. The name and the role are read from the CV in D1 (`stored.ts`) where it has them;
+// What the pages say: the owner, and the head content of each page. The name and the role are read from the CV in Supabase (`stored.ts`) where it has them;
 // these are the words the page has while it has not.
 export const NAME = 'Ole Jørgen Bakken'
 /** What the front page says about the work, in one sentence; the description under the link previews too. */
@@ -16,9 +16,9 @@ export const OWNER: Owner = { name: NAME, role: ROLE }
 
 export const PROFILE = {
   url: 'https://lmfaole.party/',
-  /** The CV: a path of this origin, served by the CV's own Worker (`apps/cv`). */
+  /** The CV: a path of this origin, served by the CV's own app (`apps/cv`). */
   cv: '/cv/',
-  /** The talks, slide by slide and as PDF: a path of this origin, served by its own Worker (`apps/presentasjoner`). */
+  /** The talks, slide by slide and as PDF: a path of this origin, served by its own app (`apps/presentasjoner`). */
   presentations: '/presentasjoner/',
   /** The names that come up in the texts and where they link (`/ordliste`), linked from the front page once there are any. */
   glossary: '/ordliste',

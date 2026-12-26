@@ -1,6 +1,6 @@
 ---
-// `/cv/`: the CV, with the projects under the roles they were done in, from D1 (`site`) or, while it has none, the snapshot `src/data/cv.json`
-// (`lib/runtime`). Drawn when asked and kept at the edge for a few minutes (`src/middleware.ts`). It sends no script.
+// `/cv/`: the CV, with the projects under the roles they were done in, from the `site` schema in Supabase or, while it has none, the snapshot `src/data/cv.json`
+// (`lib/runtime`). Drawn when asked and kept in a shared cache for a few minutes (`s-maxage`) (`src/middleware.ts`). It sends no script.
 import Document from '@lmfaole/web/document.astro'
 
 import { currentCv } from '../lib/runtime'

@@ -1,6 +1,6 @@
 ---
-// `/`: the front page, a name, one sentence, a few plain links and the owner's GitHub lately. The name, the role and the GitHub part are the D1 database's (`site`),
-// or the page's own words and no GitHub while it has none (`lib/runtime`); drawn when asked and kept at the edge for a few minutes (`src/middleware.ts`).
+// `/`: the front page, a name, one sentence, a few plain links and the owner's GitHub lately. The name, the role and the GitHub part are the `site` schema's in Supabase,
+// or the page's own words and no GitHub while it has none (`lib/runtime`); drawn when asked and kept in a shared cache for a few minutes (`s-maxage`) (`src/middleware.ts`).
 import Document from '../layouts/document.astro'
 import { PROFILE, pageHead } from '../lib/profile'
 import { currentFrontPage } from '../lib/runtime'

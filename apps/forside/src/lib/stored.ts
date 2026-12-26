@@ -1,11 +1,11 @@
 /**
- * What the pages read from the D1 database `site` (through `@lmfaole/web/d1`). The front page: who it is about, the name (`cv_person`) and the role, the title of the newest
+ * What the pages read from the `site` schema in Supabase Postgres (through `@lmfaole/web/db`; unqualified tables, because `readOr`'s schema is the search path). The front page: who it is about, the name (`cv_person`) and the role, the title of the newest
  * position that goes on and its employer, «Senior frontend-utvikler hos Fremtind»; what the owner did on GitHub lately (`github_days`, `github_items`, which
  * `workers/catalog` keeps); and whether there is a glossary to link to. `/ordliste`: the glossary (`glossary_term`, from `scripts/import-dump.ts`). What the
  * database does not have yet is the page's own words (`profile.ts`), or nothing. Pure but for the database.
  */
 
-import { type Database, num, readAll, type Row, str } from '@lmfaole/web/d1'
+import { type Database, num, readAll, type Row, str } from '@lmfaole/web/db'
 
 import { OWNER, type Owner } from './profile.ts'
 
@@ -18,12 +18,12 @@ export const SQL = {
   person: 'SELECT navn FROM cv_person ORDER BY id LIMIT 1',
   role: `SELECT position.tittel, employer.navn AS arbeidsgiver
     FROM cv_position AS position JOIN cv_employer AS employer ON employer.id = position.arbeidsgiver_id
-    WHERE position.til IS NULL ORDER BY position.fra DESC, position.id DESC LIMIT 1`,
-  /** GitHub's count of contributions on the days after `?` (YYYY-MM-DD). */
-  contributions: 'SELECT COALESCE(SUM(contributions), 0) AS total FROM github_days WHERE day > ?',
-  /** Pull requests the owner opened that were merged after `?` (seconds). */
-  merged: "SELECT COUNT(*) AS total FROM github_items WHERE kind = 'pr' AND merged = 1 AND closed_at > ?",
-  latestMerged: `SELECT repo, number, title, closed_at FROM github_items
+    WHERE position.til IS NULL ORDER BY position.fra DESC NULLS LAST, position.id DESC LIMIT 1`,
+  /** GitHub's count of contributions on the days after `$1` (YYYY-MM-DD, compared as text, which orders as the days do). `::int`, because a Postgres sum/count is a bigint, which drivers hand back as text. */
+  contributions: 'SELECT COALESCE(SUM(contributions), 0)::int AS total FROM github_days WHERE day > $1',
+  /** Pull requests the owner opened that were merged after `$1` (epoch seconds, a bigint column; `merged` stays 0/1, as it was in D1). */
+  merged: "SELECT COUNT(*)::int AS total FROM github_items WHERE kind = 'pr' AND merged = 1 AND closed_at > $1",
+  latestMerged: `SELECT repo, number, title, closed_at::float8 AS closed_at FROM github_items
     WHERE kind = 'pr' AND merged = 1 AND closed_at IS NOT NULL ORDER BY closed_at DESC, id DESC LIMIT ${LATEST_PULLS}`,
   hasGlossary: 'SELECT 1 AS found FROM glossary_term LIMIT 1',
   glossary: 'SELECT id, term, url FROM glossary_term',
