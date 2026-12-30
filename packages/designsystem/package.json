@@ -55,8 +55,8 @@
     "remark-gfm": "^4.0.1"
   },
   "peerDependencies": {
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
@@ -72,9 +72,9 @@
     "@typescript/native": "npm:typescript@~7.0.2",
     "@vitest/browser-playwright": "^5.1.1",
     "playwright": "^1.65.1",
-    "react": "^19.2.8",
+    "react": "^19.3.1",
     "react-docgen": "^8.0.4",
-    "react-dom": "^19.2.8",
+    "react-dom": "^19.3.1",
     "storybook": "^11.0.0-beta.3",
     "tailwindcss": "^4.3.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
